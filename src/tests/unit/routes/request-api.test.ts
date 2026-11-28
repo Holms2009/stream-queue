@@ -81,14 +81,14 @@ describe('перемещение заказа', () => {
 
 describe('включение заказа', () => {
 	beforeEach(() => vi.resetAllMocks());
-	it.each(QUEUE.previousStatuses)('передаёт статус %s активного заказа', async (previousStatus) => {
+	it.each(QUEUE.previousStatuses)('передаёт статус %s активного заказа', async (activeRequestStatus) => {
 		vi.mocked(activateRequest).mockResolvedValue({ success: true });
-		const response = await activate(event({ queueId: QUEUE.queueId, requestId: QUEUE.queueId, previousStatus }));
+		const response = await activate(event({ queueId: QUEUE.queueId, requestId: QUEUE.queueId, activeRequestStatus }));
 		expect(response.status).toBe(200);
-		expect(activateRequest).toHaveBeenCalledWith({ userId: SESSION.user.userId, queueId: QUEUE.queueId, requestId: QUEUE.queueId, previousStatus });
+		expect(activateRequest).toHaveBeenCalledWith({ userId: SESSION.user.userId, queueId: QUEUE.queueId, requestId: QUEUE.queueId, activeRequestStatus });
 	});
 	it('отклоняет недопустимый статус активного заказа', async () => {
-		const response = await activate(event({ queueId: QUEUE.queueId, requestId: QUEUE.queueId, previousStatus: QUEUE.invalidStatus }));
+		const response = await activate(event({ queueId: QUEUE.queueId, requestId: QUEUE.queueId, activeRequestStatus: QUEUE.invalidStatus }));
 		expect(response.status).toBe(400);
 		expect(activateRequest).not.toHaveBeenCalled();
 	});

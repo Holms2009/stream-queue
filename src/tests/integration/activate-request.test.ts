@@ -33,10 +33,10 @@ describe('переключение заказа в БД', () => {
 		vi.restoreAllMocks();
 		if (userId !== undefined) await db.delete(usersTable).where(eq(usersTable.id, userId));
 	});
-	it.each(QUEUE.previousStatuses)('переводит активный в %s и включает выбранный', async (previousStatus) => {
-		expect(await activateRequest({ userId, queueId, requestId: selectedId, previousStatus })).toEqual({ success: true });
+	it.each(QUEUE.previousStatuses)('переводит активный в %s и включает выбранный', async (activeRequestStatus) => {
+		expect(await activateRequest({ userId, queueId, requestId: selectedId, activeRequestStatus })).toEqual({ success: true });
 		const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
-		expect(rows.find((row) => row.id === activeId)).toMatchObject({ status: previousStatus, position: previousStatus === 'deferred' ? QUEUE.deferredPosition + 1 : null });
+		expect(rows.find((row) => row.id === activeId)).toMatchObject({ status: activeRequestStatus, position: activeRequestStatus === 'deferred' ? QUEUE.deferredPosition + 1 : null });
 		expect(rows.find((row) => row.id === selectedId)).toMatchObject({ status: 'active', position: null });
 	});
 	it('откатывает изменение активного заказа при ошибке включения выбранного', async () => {
@@ -45,7 +45,7 @@ describe('переключение заказа в БД', () => {
 			if (args[0] === selectedId) throw new Error(REGISTRATION.databaseErrorMessage);
 			return original(...args);
 		});
-		await expect(activateRequest({ userId, queueId, requestId: selectedId, previousStatus: 'deferred' })).rejects.toThrow(REGISTRATION.databaseErrorMessage);
+		await expect(activateRequest({ userId, queueId, requestId: selectedId, activeRequestStatus: 'deferred' })).rejects.toThrow(REGISTRATION.databaseErrorMessage);
 		const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
 		expect(rows.find((row) => row.id === activeId)).toMatchObject({ status: 'active', position: null });
 		expect(rows.find((row) => row.id === selectedId)).toMatchObject({ status: 'waiting', position: 1 });

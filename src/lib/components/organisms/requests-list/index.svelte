@@ -60,6 +60,7 @@
 				items
 					.filter((item) => item.status === dragged.status)
 					.findIndex((item) => item.id === dragged.id) + 1;
+
 			const previousPosition =
 				requests
 					.filter((item) => item.status === dragged.status)
