@@ -2,10 +2,6 @@
 @use 'sass:color';
 
 .requests-list-item-wrapper {
-	&.waiting + &.deferred {
-		margin-top: 16px;
-	}
-
 	&_drag-source {
 		opacity: 0.3;
 	}
