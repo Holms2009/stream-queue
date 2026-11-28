@@ -42,6 +42,12 @@ beforeEach(() => { vi.mocked(refreshAll).mockResolvedValue(undefined); });
 afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
 
 describe('перемещение заказов на странице', () => {
+	it('отключает кнопку «В конец» у отложенных заказов', async () => {
+		renderPage();
+		const button = document.querySelector('[aria-label="Отложенный 1"] button[title="В конец"]') as HTMLButtonElement;
+		expect(button.disabled).toBe(true);
+	});
+
 	it('сразу показывает заказ в конце, пока сервер ещё отвечает', async () => {
 		const request = pending<void>();
 		vi.mocked(moveRequest).mockReturnValue(request.promise);
@@ -60,25 +66,25 @@ describe('перемещение заказов на странице', () => {
 		vi.mocked(moveRequest).mockReturnValue(request.promise);
 		renderPage();
 		await userEvent.click(document.querySelector('[aria-label="Ожидающий 1"] button[title="В конец"]') as HTMLButtonElement);
-		await userEvent.click(document.querySelector('[aria-label="Ожидающий 2"] button[title="В конец"]') as HTMLButtonElement);
+		const button = document.querySelector('[aria-label="Ожидающий 2"] button[title="В конец"]') as HTMLButtonElement;
+		await expect.poll(() => button.disabled).toBe(true);
 		request.reject(new Error('Ошибка сохранения'));
 		await expect.poll(order).toEqual(requests.map((item) => item.title));
 		await expect.poll(() => vi.mocked(refreshAll).mock.calls.length).toBe(1);
+		await expect.poll(() => button.disabled).toBe(false);
 		expect(moveRequest).toHaveBeenCalledTimes(1);
 	});
 
-	it('отправляет быстрые перемещения последовательно', async () => {
-		const first = pending<void>();
-		const second = pending<void>();
-		vi.mocked(moveRequest).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+	it('блокирует кнопку при сохранении и снова разрешает её после успеха', async () => {
+		const request = pending<void>();
+		vi.mocked(moveRequest).mockReturnValue(request.promise);
 		renderPage();
 		await userEvent.click(document.querySelector('[aria-label="Ожидающий 1"] button[title="В конец"]') as HTMLButtonElement);
-		await userEvent.click(document.querySelector('[aria-label="Ожидающий 2"] button[title="В конец"]') as HTMLButtonElement);
+		const button = document.querySelector('[aria-label="Ожидающий 2"] button[title="В конец"]') as HTMLButtonElement;
+		await expect.poll(() => button.disabled).toBe(true);
 		expect(moveRequest).toHaveBeenCalledTimes(1);
-		first.resolve();
-		await expect.poll(() => vi.mocked(moveRequest).mock.calls.length).toBe(2);
-		expect(moveRequest).toHaveBeenNthCalledWith(2, { queueId: 1, requestId: 11, position: 3 });
-		second.resolve();
+		request.resolve();
 		await expect.poll(() => vi.mocked(refreshAll).mock.calls.length).toBe(1);
+		await expect.poll(() => button.disabled).toBe(false);
 	});
 });

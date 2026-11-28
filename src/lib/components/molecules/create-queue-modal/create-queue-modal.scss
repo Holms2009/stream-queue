@@ -1,0 +1,9 @@
+.create-queue-modal__buttons {
+	margin-top: 20px;
+	display: flex;
+	gap: 8px;
+}
+
+:global {
+	.create-queue-modal__button { width: 100% !important; }
+}

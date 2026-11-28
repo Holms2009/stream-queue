@@ -8,9 +8,11 @@
 		class?: string;
 		user: Pick<NonNullable<App.Locals['user']>, 'email' | 'displayName' | 'avatar'> | null;
 		error?: string;
+		createQueueDisabled?: boolean;
+		onCreateQueue?: () => void;
 	};
 
-	let { class: className = '', user, error }: Props = $props();
+	let { class: className = '', user, error, createQueueDisabled = true, onCreateQueue }: Props = $props();
 	let logoutForm: HTMLFormElement;
 </script>
 
@@ -34,6 +36,9 @@
 					>
 				</div>
 
+				<DropdownMenu.Item class="user-menu__item" disabled={createQueueDisabled} onSelect={onCreateQueue}>
+					Новая очередь
+				</DropdownMenu.Item>
 				<DropdownMenu.Item class="user-menu__item">
 					{#snippet child({ props })}
 						<a {...props} href={resolve('/(protected)/settings')}>Настройки</a>

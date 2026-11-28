@@ -66,7 +66,7 @@
 	{@attach droppable?.attach}
 	aria-label={data.title}
 	class:requests-list-item-wrapper_drag-source={draggable?.isDragSource}
-	class={['requests-list-item-wrapper', data.status]}
+	class={['requests-list-item-wrapper']}
 >
 	<div class="requests-list-item-wrapper__content">
 		<div
