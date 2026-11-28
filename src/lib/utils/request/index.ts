@@ -1,3 +1,5 @@
+import type { RequestStatus } from '@server/request';
+
 export type QueueGroup = 'waiting' | 'deferred';
 
 type PositionedRequest = { position: number | null };
@@ -61,6 +63,6 @@ export type DragRequest = {
 	id: number;
 	title: string;
 	viewerName: string;
-	status: string;
+	status: RequestStatus;
 	position: number | null;
 };

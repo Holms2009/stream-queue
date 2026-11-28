@@ -5,7 +5,7 @@ export const requestStatusSchema = z.enum(['waiting', 'active', 'deferred', 'com
 export const requestIdsSchema = z.object({ queueId: requestIdSchema, requestId: requestIdSchema });
 export const moveRequestSchema = requestIdsSchema.extend({ position: requestIdSchema });
 export const activateRequestSchema = requestIdsSchema.extend({
-	previousStatus: z.enum(['completed', 'deferred']).optional()
+	activeRequestStatus: z.enum(['completed', 'deferred']).optional()
 });
 
 export const createRequestSchema = z.object({

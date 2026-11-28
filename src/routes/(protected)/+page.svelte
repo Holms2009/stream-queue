@@ -95,14 +95,14 @@
 
 	async function handleActivate(
 		requestId: number,
-		previousStatus: 'completed' | 'deferred' = 'completed'
+		activeRequestStatus: 'completed' | 'deferred' = 'completed'
 	) {
 		if (activationPending || savingMoves) return;
 
 		activationPending = true;
 
 		try {
-			await activateRequest({ queueId: data.queue.id, requestId, previousStatus });
+			await activateRequest({ queueId: data.queue.id, requestId, activeRequestStatus });
 			await refreshAll();
 		} catch (error) {
 			console.error('Не удалось включить заказ:', error);
@@ -122,8 +122,8 @@
 		switchModalOpen = true;
 	}
 
-	function handleSwitchRequest(previousStatus: 'completed' | 'deferred') {
-		if (selectedRequestId !== null) void handleActivate(selectedRequestId, previousStatus);
+	function handleSwitchRequest(activeRequestStatus: 'completed' | 'deferred') {
+		if (selectedRequestId !== null) void handleActivate(selectedRequestId, activeRequestStatus);
 
 		selectedRequestId = null;
 	}
@@ -234,6 +234,7 @@
 				{counters.waiting}
 				{getVerbForm(counters.waiting, 'ожидает', 'ожидают')}
 			</span>
+
 			{#if counters.deferred}
 				<span class="main__list-header-label">
 					{counters.deferred}

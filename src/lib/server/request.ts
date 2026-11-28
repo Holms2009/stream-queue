@@ -77,14 +77,14 @@ export async function activateRequest({
 	userId,
 	queueId,
 	requestId,
-	previousStatus = 'completed'
+	activeRequestStatus = 'completed'
 }: {
 	userId: number;
 	queueId: number;
 	requestId: number;
-	previousStatus?: 'completed' | 'deferred';
+	activeRequestStatus?: 'completed' | 'deferred';
 }) {
-	const activated = await activateRequestInQueue(userId, queueId, requestId, previousStatus);
+	const activated = await activateRequestInQueue(userId, queueId, requestId, activeRequestStatus);
 	return { success: activated };
 }
 
@@ -165,7 +165,7 @@ async function activateRequestInQueue(
 	userId: number,
 	queueId: number,
 	requestId: number,
-	previousStatus: 'completed' | 'deferred'
+	activeRequestStatus: 'completed' | 'deferred'
 ) {
 	return await withRequestTransaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
@@ -180,10 +180,10 @@ async function activateRequestInQueue(
 
 		if (active) {
 			const position =
-				previousStatus === 'deferred'
+				activeRequestStatus === 'deferred'
 					? ((await getLastRequestPosition(queue.id, 'deferred', transaction)) ?? 0) + 1
 					: null;
-			await updateRequest(active.id, { status: previousStatus, position }, transaction);
+			await updateRequest(active.id, { status: activeRequestStatus, position }, transaction);
 		}
 
 		await updateRequest(selected.id, { status: 'active', position: null }, transaction);
