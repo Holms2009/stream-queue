@@ -1,12 +1,12 @@
-import { encodeBase32LowerCaseNoPadding, encodeHexLowerCase } from '@oslojs/encoding';
-import { sha256 } from '@oslojs/crypto/sha2';
+import { randomBytes } from 'node:crypto';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
 import type { TSession } from '@db/types';
 
 import { addSession, deleteSession, getSessionByID, updateSession } from '@db/actions/session';
+import { hashToken } from './tokens';
 
 export async function validateSessionToken(token: string): Promise<TSession | null> {
-	const sessionId = encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
+	const sessionId = hashToken(token);
 
 	const session = await getSessionByID(sessionId);
 
@@ -47,15 +47,11 @@ export function deleteSessionTokenCookie(event: RequestEvent): void {
 }
 
 export function generateSessionToken(): string {
-	const tokenBytes = new Uint8Array(20);
-
-	crypto.getRandomValues(tokenBytes);
-
-	return encodeBase32LowerCaseNoPadding(tokenBytes).toLowerCase();
+	return randomBytes(20).toString('base64url');
 }
 
 export async function createSession(token: string, userId: number): Promise<TSession> {
-	const sessionId = encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
+	const sessionId = hashToken(token);
 
 	const session: TSession = {
 		id: sessionId,

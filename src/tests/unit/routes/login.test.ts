@@ -12,10 +12,10 @@ vi.mock('@server/auth/session', () => ({
 	setSessionTokenCookie: vi.fn()
 }));
 
-function createEvent() {
+function createEvent(data = LOGIN.data) {
 	const formData = new FormData();
-	formData.set('email', LOGIN.data.email);
-	formData.set('password', LOGIN.data.password);
+	formData.set('email', data.email);
+	formData.set('password', data.password);
 
 	return {
 		request: new Request(LOGIN.url, { method: 'POST', body: formData }),
@@ -42,15 +42,23 @@ describe('обработчик входа', () => {
 		);
 	});
 
-	it('возвращает ошибки полей и не создаёт сессию', async () => {
-		vi.mocked(loginUser).mockResolvedValue(LOGIN.invalid);
+	it.each(LOGIN.invalidInputs)(
+		'возвращает ошибку поля $field и не создаёт сессию',
+		async ({ data, field, message }) => {
+			expect(await actions.default(createEvent(data))).toMatchObject({
+				status: 400,
+				data: { errors: { fieldErrors: { [field]: [message] } } }
+			});
+			expect(loginUser).not.toHaveBeenCalled();
+			expect(createSession).not.toHaveBeenCalled();
+			expect(setSessionTokenCookie).not.toHaveBeenCalled();
+		}
+	);
 
-		expect(await actions.default(createEvent())).toMatchObject({
-			status: 400,
-			data: { errors: LOGIN.invalid.errors }
-		});
-		expect(createSession).not.toHaveBeenCalled();
-		expect(setSessionTokenCookie).not.toHaveBeenCalled();
+	it('нормализует почту перед входом', async () => {
+		vi.mocked(loginUser).mockResolvedValue(LOGIN.invalidCredentials);
+		await actions.default(createEvent(LOGIN.unnormalizedData));
+		expect(loginUser).toHaveBeenCalledExactlyOnceWith(LOGIN.data);
 	});
 
 	it('возвращает ошибку учётных данных и не создаёт сессию', async () => {

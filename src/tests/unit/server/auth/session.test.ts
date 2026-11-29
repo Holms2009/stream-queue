@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteSession, getSessionByID, updateSession } from '@db/actions/session';
-import { validateSessionToken } from '@server/auth/session';
+import { addSession, deleteSession, getSessionByID, updateSession } from '@db/actions/session';
+import { createSession, generateSessionToken, validateSessionToken } from '@server/auth/session';
 import { SESSION } from '../../../mock/session';
 
 vi.mock('@db/actions/session', () => ({
@@ -19,6 +19,31 @@ describe('validateSessionToken', () => {
 	});
 
 	afterEach(() => vi.useRealTimers());
+
+	it('находит сессию по токену прежнего формата', async () => {
+		const token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+		const session = {
+			id: '3ba3f5f43b92602683c19aee62a20342b084dd5971ddd33808d81a328879a547',
+			userId: 15,
+			expiresAt: SESSION.renewedExpiry
+		};
+		vi.mocked(getSessionByID).mockResolvedValue(session);
+
+		expect(await validateSessionToken(token)).toEqual(session);
+		expect(getSessionByID).toHaveBeenCalledExactlyOnceWith(session.id);
+	});
+
+	it('создаёт и проверяет сессию с новым токеном Base64URL', async () => {
+		const token = generateSessionToken();
+		expect(token).toMatch(/^[A-Za-z0-9_-]{27}$/);
+
+		const session = await createSession(token, 15);
+		expect(addSession).toHaveBeenCalledExactlyOnceWith(session);
+		vi.mocked(getSessionByID).mockResolvedValue(session);
+
+		expect(await validateSessionToken(token)).toEqual(session);
+		expect(getSessionByID).toHaveBeenCalledExactlyOnceWith(session.id);
+	});
 
 	it('удаляет истёкшую сессию и возвращает null', async () => {
 		vi.mocked(getSessionByID).mockResolvedValue({
