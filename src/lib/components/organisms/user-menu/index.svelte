@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { CircleUser, Menu } from '@lucide/svelte';
 	import { DropdownMenu } from 'bits-ui';
+	import { ConfirmModal } from '@molecules';
 
 	type Props = {
 		class?: string;
@@ -12,10 +13,20 @@
 
 	let { class: className = '', user, error }: Props = $props();
 	let logoutForm: HTMLFormElement;
+	let logoutConfirmationOpen = $state(false);
+
+	function confirmLogout() {
+		logoutConfirmationOpen = true;
+	}
+
+	function logout() {
+		logoutForm.requestSubmit();
+	}
 </script>
 
 <div class={['user-menu', className]}>
 	<form method="POST" action="?/logout" use:enhance bind:this={logoutForm}></form>
+	<ConfirmModal bind:open={logoutConfirmationOpen} onConfirm={logout} />
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger class="user-menu__trigger" aria-label="Меню пользователя">
 			<Menu size="100%" />
@@ -41,7 +52,7 @@
 				</DropdownMenu.Item>
 				<DropdownMenu.Item
 					class="user-menu__item user-menu__item_logout"
-					onSelect={() => logoutForm.requestSubmit()}>Выйти</DropdownMenu.Item
+					onSelect={confirmLogout}>Выйти</DropdownMenu.Item
 				>
 			</DropdownMenu.Content>
 		</DropdownMenu.Portal>
