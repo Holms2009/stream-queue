@@ -20,6 +20,9 @@ export async function getYouTubeVideoTitle(videoId: string): Promise<string | nu
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT),
 			redirect: 'error'
 		});
+		const body = await response.text();
+
+		console.info('External API:', { status: response.status, body: body.slice(0, 1000) });
 
 		if (!response.ok) return null;
 
