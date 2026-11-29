@@ -65,68 +65,65 @@
 	{@attach draggable?.attach}
 	{@attach droppable?.attach}
 	aria-label={data.title}
-	class:requests-list-item-wrapper_drag-source={draggable?.isDragSource}
-	class={['requests-list-item-wrapper', data.status]}
+	class={[
+		'requests-list-item',
+		className,
+		{ 'requests-list-item_drag-source': draggable?.isDragSource }
+	]}
+	in:fly={{ y: 10, opacity: 1 }}
+	out:fade={{ duration: 200 }}
 >
-	<div class="requests-list-item-wrapper__content">
-		<div
-			class={['requests-list-item', className]}
-			in:fly={{ y: 10, opacity: 1 }}
-			out:fade={{ duration: 200 }}
-		>
-			<div class="requests-list-item__index-wrapper">
-				<span class="requests-list-item__index">{index}</span>
-			</div>
-			<div class="requests-list-item__text-wrapper">
-				<h5 class="requests-list-item__title">{data.title}</h5>
-				<div class="requests-list-item__text-bottom">
-					<span class="requests-list-item__author">{data.author}</span>
-					<Circle size={5} />
-					<span class={['requests-list-item__status', data.status]}>
-						{getRequestStatusLabel(data.status)}
-					</span>
-				</div>
-			</div>
-
-			<div class="requests-list-item__controls">
-				<button
-					class="requests-list-item__button requests-list-item__button_activate"
-					onclick={onActivate}
-					{disabled}
-					title="Взять"
-				>
-					<Play size="100%" />
-				</button>
-				<button
-					class="requests-list-item__button"
-					onclick={onMoveToEnd}
-					title="В конец"
-					disabled={data.status === 'deferred' || disabled}
-				>
-					<ListEnd size="100%" />
-				</button>
-				<button
-					class="requests-list-item__button"
-					onclick={() => onChangeStatus(data.status === 'deferred' ? 'waiting' : 'deferred')}
-					{disabled}
-					title={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
-				>
-					{#if data.status === 'deferred'}
-						<SquareChevronsUp size="100%" />
-					{:else}
-						<Hourglass size="100%" />
-					{/if}
-				</button>
-				<button
-					class="requests-list-item__button requests-list-item__button_remove"
-					onclick={onRemove}
-					{disabled}
-					title="Удалить"
-				>
-					<Trash size="100%" />
-				</button>
-			</div>
+	<div class="requests-list-item__index-wrapper">
+		<span class="requests-list-item__index">{index}</span>
+	</div>
+	<div class="requests-list-item__text-wrapper">
+		<h5 class="requests-list-item__title">{data.title}</h5>
+		<div class="requests-list-item__text-bottom">
+			<span class="requests-list-item__author">{data.author}</span>
+			<Circle size={5} />
+			<span class={['requests-list-item__status', data.status]}>
+				{getRequestStatusLabel(data.status)}
+			</span>
 		</div>
+	</div>
+
+	<div class="requests-list-item__controls">
+		<button
+			class="requests-list-item__button requests-list-item__button_activate"
+			onclick={onActivate}
+			{disabled}
+			title="Взять"
+		>
+			<Play size="100%" />
+		</button>
+		<button
+			class="requests-list-item__button"
+			onclick={onMoveToEnd}
+			title="В конец"
+			disabled={data.status === 'deferred' || disabled}
+		>
+			<ListEnd size="100%" />
+		</button>
+		<button
+			class="requests-list-item__button"
+			onclick={() => onChangeStatus(data.status === 'deferred' ? 'waiting' : 'deferred')}
+			{disabled}
+			title={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
+		>
+			{#if data.status === 'deferred'}
+				<SquareChevronsUp size="100%" />
+			{:else}
+				<Hourglass size="100%" />
+			{/if}
+		</button>
+		<button
+			class="requests-list-item__button requests-list-item__button_remove"
+			onclick={onRemove}
+			{disabled}
+			title="Удалить"
+		>
+			<Trash size="100%" />
+		</button>
 	</div>
 </div>
 

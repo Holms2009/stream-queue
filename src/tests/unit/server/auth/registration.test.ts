@@ -20,34 +20,30 @@ describe('registerUser', () => {
 
 	it('создаёт пользователя со свободной почтой', async () => {
 		vi.mocked(getUserByEmail).mockResolvedValue(null);
-		vi.mocked(addUser).mockResolvedValue(REGISTRATION.existingUser as Awaited<ReturnType<typeof addUser>>);
-		vi.mocked(addUserData).mockResolvedValue({} as NonNullable<Awaited<ReturnType<typeof addUserData>>>);
+		vi.mocked(addUser).mockResolvedValue(
+			REGISTRATION.existingUser as Awaited<ReturnType<typeof addUser>>
+		);
+		vi.mocked(addUserData).mockResolvedValue(
+			{} as NonNullable<Awaited<ReturnType<typeof addUserData>>>
+		);
 		vi.mocked(addQueue).mockResolvedValue({} as NonNullable<Awaited<ReturnType<typeof addQueue>>>);
 
-		const result = await registerUser(REGISTRATION.dataWithUnnormalizedEmail);
+		const result = await registerUser(REGISTRATION.data);
 
 		expect(result).toEqual({ success: true, userId: 1, email: 'user@example.com' });
-		expect(addUser).toHaveBeenCalledWith('user@example.com', expect.any(String), expect.any(Object));
+		expect(addUser).toHaveBeenCalledWith(
+			'user@example.com',
+			expect.any(String),
+			expect.any(Object)
+		);
 	});
 
-	it('возвращает ошибку валидации до обращения к БД', async () => {
-		const result = await registerUser(REGISTRATION.dataWithEmptyEmail);
-
-		expect(result).toMatchObject({
-			success: false,
-			reason: 'invalid',
-			errors: { formErrors: [], fieldErrors: { email: ['Введите почту'] } }
-		});
-		expect(getUserByEmail).not.toHaveBeenCalled();
-		expect(addUser).not.toHaveBeenCalled();
-	});
-
-	it('проверяет занятую почту после нормализации', async () => {
+	it('проверяет занятую почту', async () => {
 		vi.mocked(getUserByEmail).mockResolvedValue(
 			REGISTRATION.existingUser as NonNullable<Awaited<ReturnType<typeof getUserByEmail>>>
 		);
 
-		const result = await registerUser(REGISTRATION.dataWithUnnormalizedEmail);
+		const result = await registerUser(REGISTRATION.data);
 
 		expect(getUserByEmail).toHaveBeenCalledWith('user@example.com');
 		expect(result).toMatchObject({

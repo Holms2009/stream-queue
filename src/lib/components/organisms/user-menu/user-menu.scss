@@ -103,6 +103,13 @@
 			&_logout {
 				color: $COLOR_RED_1;
 			}
+
+			&[data-disabled] {
+				color: $COLOR_GRAY_1;
+
+				pointer-events: none;
+				cursor: default;
+			}
 		}
 	}
 }

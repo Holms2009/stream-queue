@@ -3,6 +3,7 @@
 	import {
 		ActiveRequestCard,
 		ConfirmModal,
+		CreateQueueModal,
 		EmptyRequestCard,
 		RequestSwitchModal
 	} from '@molecules';
@@ -44,6 +45,29 @@
 	let switchModalOpen = $state(false);
 	let pendingConfirmation = $state<(() => void) | null>(null);
 	let selectedRequestId = $state<number | null>(null);
+	let createQueueModalOpen = $state(false);
+	let creatingQueue = $state(false);
+	let hasUnfinishedRequests = $derived(data.requests.some(({ status }) =>
+		status === 'waiting' || status === 'deferred' || status === 'active'
+	));
+
+	function openCreateQueueModal() {
+		createQueueModalOpen = true;
+	}
+
+	async function handleCreateQueue() {
+		if (creatingQueue) return;
+		creatingQueue = true;
+		try {
+			const response = await fetch('/api/queues', { method: 'POST' });
+			if (!response.ok) throw await response.json();
+			await refreshAll();
+		} catch (error) {
+			console.error('Не удалось создать очередь:', error);
+		} finally {
+			creatingQueue = false;
+		}
+	}
 
 	async function saveMoves() {
 		if (savingMoves) return;
@@ -185,6 +209,7 @@
 </script>
 
 <RequestSwitchModal bind:open={switchModalOpen} onSelect={handleSwitchRequest} />
+<CreateQueueModal bind:open={createQueueModalOpen} {hasUnfinishedRequests} onConfirm={handleCreateQueue} />
 <ConfirmModal
 	open={pendingConfirmation !== null}
 	onConfirm={() => pendingConfirmation?.()}
@@ -195,6 +220,8 @@
 	<UserMenu
 		class="main__user-menu"
 		user={data.user}
+		createQueueDisabled={!data.requests.length || creatingQueue || activationPending || savingMoves}
+		onCreateQueue={openCreateQueueModal}
 		error={form && 'error' in form ? form.error : undefined}
 	/>
 

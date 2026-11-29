@@ -1,8 +1,12 @@
 import crypto from 'crypto';
 
 import { withTransaction } from '@db';
-import { addPasswordResetToken, deletePasswordResetTokens, getPasswordResetToken } from '@db/actions/passwordReset';
-import { addEmailVerifyToken, deleteEmailVerifyTokens, getEmailVerifyToken } from '@db/actions/emailVerify';
+import {
+	addPasswordResetToken,
+	deletePasswordResetTokens,
+	getPasswordResetToken
+} from '@db/actions/passwordReset';
+import { addEmailVerifyToken, deleteEmailVerifyTokens } from '@db/actions/emailVerify';
 import { getUserByID } from '@db/actions/user';
 
 export async function replaceEmailVerifyToken(userId: number, tokenHash: string) {
@@ -11,7 +15,12 @@ export async function replaceEmailVerifyToken(userId: number, tokenHash: string)
 		if (!user) throw new Error('User not found while creating email verification token');
 		if (user.emailVerified) return null;
 		await deleteEmailVerifyTokens(userId, transaction);
-		const token = await addEmailVerifyToken(userId, tokenHash, new Date(Date.now() + 36e5), transaction);
+		const token = await addEmailVerifyToken(
+			userId,
+			tokenHash,
+			new Date(Date.now() + 36e5),
+			transaction
+		);
 		if (!token) throw new Error('Failed to create email verification token');
 		return token;
 	});
@@ -50,24 +59,6 @@ export async function createPasswordResetToken(userId: number) {
 	await replacePasswordResetToken(userId, tokenHash);
 
 	return token;
-}
-
-type TVerifyResult =
-	| { status: 'invalid-token' }
-	| { status: 'expired-token'; userId: number }
-	| { status: 'valid-token'; userId: number };
-
-export async function verifyEmailVerifyToken(token: string): Promise<TVerifyResult> {
-	const tokenHash = hashToken(token);
-	const record = await getEmailVerifyToken(tokenHash);
-
-	if (!record) {
-		return { status: 'invalid-token' };
-	} else if (record.expiresAt < new Date()) {
-		return { status: 'expired-token', userId: record.userId };
-	}
-
-	return { status: 'valid-token', userId: record.userId };
 }
 
 export async function verifyResetToken(token: string) {

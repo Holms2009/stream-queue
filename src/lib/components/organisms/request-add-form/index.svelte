@@ -38,10 +38,13 @@
 			try {
 				if (result.type === 'success') {
 					await update({ reset: false });
+
 					values = { title: '', viewerName: '' };
 				} else if (result.type === 'failure') {
 					const formError = result.data?.errors.formErrors[0];
+
 					if (formError) console.error(formError);
+
 					fieldErrors = result.data?.errors.fieldErrors ?? {};
 				} else if (result.type === 'redirect') {
 					await update();

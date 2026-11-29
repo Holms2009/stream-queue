@@ -4,3 +4,4 @@ export { default as RequestsListItem } from './requests-list-item/index.svelte';
 export { default as RequestSwitchModal } from './request-switch-modal/index.svelte';
 
 export { default as ConfirmModal } from './confirm-modal/index.svelte';
+export { default as CreateQueueModal } from './create-queue-modal/index.svelte';
