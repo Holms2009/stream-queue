@@ -208,6 +208,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Stream Queue</title>
+</svelte:head>
+
 <RequestSwitchModal bind:open={switchModalOpen} onSelect={handleSwitchRequest} />
 <CreateQueueModal bind:open={createQueueModalOpen} {hasUnfinishedRequests} onConfirm={handleCreateQueue} />
 <ConfirmModal
