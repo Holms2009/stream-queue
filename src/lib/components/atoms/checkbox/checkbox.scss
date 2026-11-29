@@ -1,0 +1,62 @@
+@use '/src/lib/styles/index' as *;
+
+.checkbox {
+	position: relative;
+
+	width: fit-content;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+
+	cursor: pointer;
+
+	&:has(&__input:disabled) {
+		opacity: 0.7;
+
+		pointer-events: none;
+		cursor: default;
+	}
+
+	&__input {
+		position: absolute;
+
+		margin: 0;
+		width: 1px;
+		height: 1px;
+
+		opacity: 0;
+	}
+
+	&__display {
+		width: 24px;
+		height: 24px;
+		flex-shrink: 0;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+
+		border: 1px solid $COLOR_GRAY_1;
+		border-radius: $RADIUS_SMALL;
+
+		transition: all 0.3s ease;
+	}
+
+	&__mark-wrapper {
+		width: 18px;
+		height: 18px;
+	}
+
+	&:hover &__display {
+		border-color: $COLOR_GRAY_2;
+	}
+
+	&:has(:focus) &__display {
+		border-color: $COLOR_BLUE_1;
+	}
+
+	&__label {
+		@include text-14;
+
+		color: $COLOR_GRAY_2;
+	}
+}

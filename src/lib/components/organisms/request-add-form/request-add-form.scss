@@ -9,11 +9,22 @@
 		margin-top: 12px;
 		display: grid;
 		grid-template-columns: 1fr;
-		gap: 16px;
+		gap: 12px;
 
 		@media screen and (min-width: $BREAKPOINT_SM) {
 			grid-template-columns: repeat(6, 1fr);
 		}
+	}
+
+	&__video-title {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	&__video-title-text {
+		@include text-14;
 	}
 }
 
