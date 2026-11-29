@@ -12,7 +12,13 @@
 		onCreateQueue?: () => void;
 	};
 
-	let { class: className = '', user, error, createQueueDisabled = true, onCreateQueue }: Props = $props();
+	let {
+		class: className = '',
+		user,
+		error,
+		createQueueDisabled = true,
+		onCreateQueue
+	}: Props = $props();
 	let logoutForm: HTMLFormElement;
 </script>
 
@@ -31,12 +37,16 @@
 					{:else}
 						<CircleUser class="user-menu__avatar" size={32} strokeWidth={1.25} />
 					{/if}
-					<span class="user-menu__name" title={user?.displayName || user?.email}
-						>{user?.displayName || user?.email}</span
-					>
+					<span class="user-menu__name" title={user?.displayName || user?.email}>
+						{user?.displayName || user?.email}
+					</span>
 				</div>
 
-				<DropdownMenu.Item class="user-menu__item" disabled={createQueueDisabled} onSelect={onCreateQueue}>
+				<DropdownMenu.Item
+					class="user-menu__item"
+					disabled={createQueueDisabled}
+					onSelect={onCreateQueue}
+				>
 					Новая очередь
 				</DropdownMenu.Item>
 				<DropdownMenu.Item class="user-menu__item">
@@ -46,8 +56,10 @@
 				</DropdownMenu.Item>
 				<DropdownMenu.Item
 					class="user-menu__item user-menu__item_logout"
-					onSelect={() => logoutForm.requestSubmit()}>Выйти</DropdownMenu.Item
+					onSelect={() => logoutForm.requestSubmit()}
 				>
+					Выйти
+				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Portal>
 	</DropdownMenu.Root>

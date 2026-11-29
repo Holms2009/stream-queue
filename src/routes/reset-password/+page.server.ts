@@ -1,7 +1,9 @@
 import { fail } from '@sveltejs/kit';
+import { z } from 'zod';
 
-import { resetPassword } from '@server/auth/password-reset';
+import { resetPassword } from '@server/auth/password';
 import { verifyResetToken } from '@server/auth/tokens';
+import { resetPasswordSchema } from '../../lib/utils/auth/validation';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url }) => {
@@ -22,18 +24,17 @@ export const actions = {
 		const formData = await request.formData();
 		const token = formData.get('token');
 		if (typeof token !== 'string' || !token) return fail(400, { status: 'invalid-token' as const });
+		const parsed = resetPasswordSchema.safeParse({
+			password: formData.get('password'),
+			confirmPassword: formData.get('confirmPassword')
+		});
+		if (!parsed.success)
+			return fail(400, { status: 'invalid' as const, errors: z.flattenError(parsed.error) });
 
 		try {
-			const result = await resetPassword(token, {
-				password: formData.get('password'),
-				confirmPassword: formData.get('confirmPassword')
-			});
+			const result = await resetPassword(token, parsed.data);
 
-			if (!result.success) {
-				if (result.reason === 'invalid-token')
-					return fail(400, { status: 'invalid-token' as const });
-				return fail(400, { status: 'invalid' as const, errors: result.errors });
-			}
+			if (!result.success) return fail(400, { status: 'invalid-token' as const });
 
 			return { status: 'success' as const };
 		} catch (error) {

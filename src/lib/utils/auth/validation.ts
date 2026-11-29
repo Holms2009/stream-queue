@@ -15,6 +15,7 @@ const passwordSchema = z
 	.max(255, 'Пароль должен содержать не более 255 символов');
 
 export const passwordResetRequestSchema = z.object({ email: emailSchema });
+export type PasswordResetRequestData = z.output<typeof passwordResetRequestSchema>;
 
 export const resetPasswordSchema = z
 	.object({
@@ -25,6 +26,8 @@ export const resetPasswordSchema = z
 		path: ['confirmPassword'],
 		error: 'Пароли не совпадают'
 	});
+
+export type ResetPasswordData = z.output<typeof resetPasswordSchema>;
 
 export const registrationSchema = z
 	.object({

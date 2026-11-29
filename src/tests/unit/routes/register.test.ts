@@ -8,12 +8,12 @@ import { actions } from '../../../routes/register/+page.server';
 vi.mock('@server/auth/registration', () => ({ registerUser: vi.fn() }));
 vi.mock('@server/auth/email-verification', () => ({ sendEmailVerification: vi.fn() }));
 
-function createEvent() {
+function createEvent(data = REGISTRATION.data) {
 	const formData = new FormData();
 
-	formData.set('email', REGISTRATION.data.email);
-	formData.set('password', REGISTRATION.data.password);
-	formData.set('confirmPassword', REGISTRATION.data.confirmPassword);
+	formData.set('email', data.email);
+	formData.set('password', data.password);
+	formData.set('confirmPassword', data.confirmPassword);
 
 	return {
 		request: new Request(REGISTRATION.url, { method: 'POST', body: formData }),
@@ -57,15 +57,20 @@ describe('обработчик регистрации', () => {
 	});
 
 	it('возвращает ошибки валидации и не отправляет письмо', async () => {
-		vi.mocked(registerUser).mockResolvedValue(REGISTRATION.invalidRegistration);
-
-		const result = await actions.default(createEvent());
+		const result = await actions.default(createEvent(REGISTRATION.dataWithEmptyEmail));
 
 		expect(result).toMatchObject({
 			status: 400,
 			data: { errors: { formErrors: [], fieldErrors: { email: ['Введите почту'] } } }
 		});
 		expect(sendEmailVerification).not.toHaveBeenCalled();
+		expect(registerUser).not.toHaveBeenCalled();
+	});
+
+	it('нормализует почту перед регистрацией', async () => {
+		vi.mocked(registerUser).mockResolvedValue(REGISTRATION.emailConflict);
+		await actions.default(createEvent(REGISTRATION.dataWithUnnormalizedEmail));
+		expect(registerUser).toHaveBeenCalledExactlyOnceWith(REGISTRATION.data);
 	});
 
 	it('возвращает общую ошибку и не отправляет письмо при сбое создания аккаунта', async () => {

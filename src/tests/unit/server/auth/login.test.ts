@@ -13,34 +13,17 @@ const USER = LOGIN.user as NonNullable<Awaited<ReturnType<typeof getUserByEmail>
 describe('loginUser', () => {
 	beforeEach(() => vi.resetAllMocks());
 
-	it('нормализует почту и возвращает идентификатор пользователя', async () => {
+	it('возвращает идентификатор пользователя', async () => {
 		vi.mocked(getUserByEmail).mockResolvedValue(USER);
 		vi.mocked(verifyPasswordHash).mockResolvedValue(true);
 
-		expect(await loginUser(LOGIN.unnormalizedData)).toEqual({
-			success: true,
-			userId: LOGIN.user.id
-		});
+		expect(await loginUser(LOGIN.data)).toEqual({ success: true, userId: LOGIN.user.id });
 		expect(getUserByEmail).toHaveBeenCalledExactlyOnceWith(LOGIN.data.email);
 		expect(verifyPasswordHash).toHaveBeenCalledExactlyOnceWith(
 			LOGIN.user.passwordHash,
 			LOGIN.data.password
 		);
 	});
-
-	it.each(LOGIN.invalidInputs)(
-		'возвращает ошибку для некорректного поля $field',
-		async ({ data, field, message }) => {
-			const result = await loginUser(data);
-
-			expect(result).toMatchObject({
-				success: false,
-				reason: 'invalid',
-				errors: { fieldErrors: { [field]: [message] } }
-			});
-			expect(getUserByEmail).not.toHaveBeenCalled();
-		}
-	);
 
 	it('проверяет короткий непустой пароль', async () => {
 		vi.mocked(getUserByEmail).mockResolvedValue(USER);
