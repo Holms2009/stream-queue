@@ -14,6 +14,7 @@ export const createRequestSchema = z.object({
 		.trim()
 		.min(1, 'Введите название заказа')
 		.max(255, 'Название заказа должно содержать не более 255 символов'),
+	url: z.url().max(2048).optional(),
 	viewerName: z
 		.string({ error: 'Введите ник зрителя' })
 		.trim()

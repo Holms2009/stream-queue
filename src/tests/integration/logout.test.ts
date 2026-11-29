@@ -53,6 +53,7 @@ describe('выход через кнопку', () => {
 
 		await page.getByRole('button', { name: 'Меню пользователя' }).click();
 		await page.getByRole('menuitem', { name: 'Выйти' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Ок' }).click();
 		await page.waitForURL(`${origin}/login`);
 
 		await page.goto(`${origin}/`);

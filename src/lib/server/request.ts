@@ -128,6 +128,7 @@ async function addRequest(userId: number, queueId: number, data: CreateRequestDa
 			{
 				queueId: queue.id,
 				title: data.title,
+				url: data.url,
 				viewerName: data.viewerName,
 				status: 'waiting',
 				position

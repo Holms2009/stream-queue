@@ -81,6 +81,7 @@ export const requestsTable = pgTable(
 			.references(() => queuesTable.id, { onDelete: 'cascade' })
 			.notNull(),
 		title: text().notNull(),
+		url: text(),
 		viewerName: text().notNull(),
 		description: text(),
 		status: text()

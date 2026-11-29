@@ -25,14 +25,28 @@ export const actions = {
 		if (!locals.session) redirect(303, resolve('/login'));
 
 		const formData = await request.formData();
+		const url = formData.get('url');
 		const queueId = formData.get('queueId');
-		const parsedQueueId = requestIdSchema.safeParse(typeof queueId === 'string' ? Number(queueId) : NaN);
+		const parsedQueueId = requestIdSchema.safeParse(
+			typeof queueId === 'string' ? Number(queueId) : NaN
+		);
+
 		if (!parsedQueueId.success) {
-			const fields = createRequestSchema.safeParse({ title: formData.get('title'), viewerName: formData.get('viewerName') });
-			if (!fields.success) return fail(400, { status: 'invalid' as const, errors: z.flattenError(fields.error) });
+			const fields = createRequestSchema.safeParse({
+				title: formData.get('title'),
+				viewerName: formData.get('viewerName'),
+				...(url === null ? {} : { url })
+			});
+
+			if (!fields.success)
+				return fail(400, { status: 'invalid' as const, errors: z.flattenError(fields.error) });
+
 			return fail(404, {
 				status: 'error' as const,
-				errors: { formErrors: ['Очередь не найдена. Обновите страницу.'], fieldErrors: {} } satisfies AppErrors
+				errors: {
+					formErrors: ['Очередь не найдена. Обновите страницу.'],
+					fieldErrors: {}
+				} satisfies AppErrors
 			});
 		}
 
@@ -40,12 +54,18 @@ export const actions = {
 			const result = await createRequest({
 				userId: locals.session.userId,
 				queueId: parsedQueueId.data,
-				input: { title: formData.get('title'), viewerName: formData.get('viewerName') }
+				input: {
+					title: formData.get('title'),
+					viewerName: formData.get('viewerName'),
+					...(url === null ? {} : { url })
+				}
 			});
 
 			if (!result.success) {
-				if (result.reason === 'invalid')
+				if (result.reason === 'invalid') {
 					return fail(400, { status: 'invalid' as const, errors: result.errors });
+				}
+
 				return fail(404, {
 					status: 'error' as const,
 					errors: {
@@ -58,6 +78,7 @@ export const actions = {
 			return { status: 'success' as const };
 		} catch (error) {
 			console.error('Ошибка добавления заказа:', error);
+
 			return fail(500, {
 				status: 'error' as const,
 				errors: {

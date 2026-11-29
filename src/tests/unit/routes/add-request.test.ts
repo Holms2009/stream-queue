@@ -9,11 +9,12 @@ vi.mock('@db/actions/queue', () => ({ getLatestQueueWithRequests: vi.fn() }));
 vi.mock('@db/actions/session', () => ({ deleteSession: vi.fn() }));
 vi.mock('@server/auth/session', () => ({ deleteSessionTokenCookie: vi.fn() }));
 
-function actionEvent(queueId: string | null = String(QUEUE.queueId), title = QUEUE.title) {
+function actionEvent(queueId: string | null = String(QUEUE.queueId), title = QUEUE.title, url?: string) {
 	const form = new FormData();
 	if (queueId !== null) form.set('queueId', queueId);
 	form.set('title', title);
 	form.set('viewerName', QUEUE.viewerName);
+	if (url !== undefined) form.set('url', url);
 	return {
 		locals: {
 			session: { id: SESSION.id, userId: SESSION.user.userId, expiresAt: SESSION.renewedExpiry }
@@ -31,6 +32,16 @@ describe('action добавления заказа', () => {
 			userId: SESSION.user.userId,
 			queueId: QUEUE.queueId,
 			input: { title: QUEUE.title, viewerName: QUEUE.viewerName }
+		});
+	});
+	it('передаёт ссылку из формы при создании заказа', async () => {
+		const url = 'https://youtu.be/dQw4w9WgXcQ';
+		vi.mocked(createRequest).mockResolvedValue({ success: true });
+		expect(await actions.addRequest(actionEvent(String(QUEUE.queueId), QUEUE.title, url))).toEqual({ status: 'success' });
+		expect(createRequest).toHaveBeenCalledExactlyOnceWith({
+			userId: SESSION.user.userId,
+			queueId: QUEUE.queueId,
+			input: { title: QUEUE.title, viewerName: QUEUE.viewerName, url }
 		});
 	});
 	it.each(QUEUE.invalidIds)('отклоняет некорректный ID очереди %s', async (queueId) => {

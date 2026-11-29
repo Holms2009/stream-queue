@@ -42,6 +42,26 @@ describe('добавление заказа в БД', () => {
 		if (otherUserId !== undefined)
 			await db.delete(usersTable).where(eq(usersTable.id, otherUserId));
 	});
+	it.each([
+		{ url: 'https://youtu.be/dQw4w9WgXcQ', expected: 'https://youtu.be/dQw4w9WgXcQ' },
+		{ url: undefined, expected: null }
+	])('сохраняет заказ с URL $url', async ({ url, expected }) => {
+		const input = { title: QUEUE.title, viewerName: QUEUE.viewerName, ...(url ? { url } : {}) };
+		expect(await createRequest({ userId: userId!, queueId, input })).toEqual({ success: true });
+		const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
+		expect(rows).toHaveLength(1);
+		expect(rows[0].url).toBe(expected);
+	});
+
+	it('отклоняет некорректный URL', async () => {
+		const input = { title: QUEUE.title, viewerName: QUEUE.viewerName, url: 'не ссылка' };
+		expect(await createRequest({ userId: userId!, queueId, input })).toMatchObject({
+			success: false,
+			reason: 'invalid',
+			errors: { fieldErrors: { url: expect.any(Array) } }
+		});
+		expect(await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId))).toHaveLength(0);
+	});
 	it('добавляет в конец ожидающих независимо от позиций отложенных', async () => {
 		await db.insert(requestsTable).values({
 			queueId,
