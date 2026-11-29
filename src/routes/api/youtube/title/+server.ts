@@ -19,6 +19,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 	const title = await getYouTubeVideoTitle(parsed.data.videoId);
 
+	console.log('ACTION: ', title);
+
 	if (!title) return Response.json({ error: 'Не удалось получить название.' }, { status: 502 });
 
 	return Response.json({ title });

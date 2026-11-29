@@ -10,19 +10,15 @@ export async function getYouTubeVideoTitle(videoId: string): Promise<string | nu
 	if (cached && cached.expiresAt > Date.now()) return cached.title;
 	if (cached) titles.delete(videoId);
 
-	const url = new URL('https://www.youtube.com/oembed');
+	const url = new URL('https://noembed.com/embed');
 
 	url.searchParams.set('url', `https://www.youtube.com/watch?v=${videoId}`);
-	url.searchParams.set('format', 'json');
 
 	try {
 		const response = await fetch(url, {
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT),
 			redirect: 'error'
 		});
-		const body = await response.text();
-
-		console.info('External API:', { status: response.status, body: body.slice(0, 1000) });
 
 		if (!response.ok) return null;
 
