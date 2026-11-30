@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@react-email/components';
+import { Button } from 'react-email';
 
 export default function MainButton({
 	href = '#',
@@ -26,7 +26,7 @@ const buttonStyles = {
 	fontWeight: '700',
 	color: '#F2F2F2',
 
-	backgroundColor: '#12aabb',
+	backgroundColor: '#1288bb',
 	border: 'none',
 	borderRadius: '6px',
 

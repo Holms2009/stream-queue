@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
+		"email:dev": "email dev --dir src/lib/server/email/templates",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
@@ -26,16 +27,16 @@
 		"@dnd-kit/svelte": "^0.5.3",
 		"@lucide/svelte": "1.80.0",
 		"@node-rs/argon2": "2.2.2",
-		"@react-email/components": "1.0.12",
-		"@react-email/render": "2.3.1",
 		"bits-ui": "2.22.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
+		"react-email": "6.11.17",
 		"resend": "6.39.0",
 		"zod": "4.6.7"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@react-email/ui": "6.11.17",
 		"@sveltejs/adapter-node": "^6.0.0",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",

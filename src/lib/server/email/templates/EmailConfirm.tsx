@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Link, Text } from '@react-email/components';
+import { Link, Text } from 'react-email';
 
 import BasicLayout from '../layouts/BasicLayout';
 import MainButton from '../components/MainButton';
@@ -28,6 +28,8 @@ export default function EmailConfirm({ link }: { link: string }) {
 		</BasicLayout>
 	);
 }
+
+EmailConfirm.PreviewProps = { link: 'https://example.com/confirm-email?token=preview' };
 
 const titleStyles: CSSProperties = {
 	marginTop: '0',
@@ -65,6 +67,6 @@ const linkStyles: CSSProperties = {
 
 	fontSize: '12px',
 	lineHeight: '16px',
-	color: '#12aabb',
+	color: '#1288bb',
 	wordBreak: 'break-all'
 };

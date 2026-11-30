@@ -1,5 +1,5 @@
 import React from 'react';
-import { Html, Body, Container, Row, Text, Column } from '@react-email/components';
+import { Html, Body, Container, Row, Text, Column } from 'react-email';
 
 export default function BasicLayout({ children }: React.PropsWithChildren) {
 	return (
