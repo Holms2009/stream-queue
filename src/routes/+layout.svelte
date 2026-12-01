@@ -14,7 +14,7 @@
 	<meta name="description" content="Управляйте очередью заказов во время стрима." />
 	<meta property="og:title" content="Stream Queue" />
 	<meta property="og:description" content="Управляйте очередью заказов во время стрима." />
-	<meta property="og:image" content={new URL(asset('share.png'), page.url.origin).href} />
+	<meta property="og:image" content={new URL(asset('share.jpg'), page.url.origin).href} />
 </svelte:head>
 
 <main class="base-layout">
