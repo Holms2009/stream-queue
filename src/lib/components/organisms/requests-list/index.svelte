@@ -82,7 +82,7 @@
 		{#each items as request, index (request.id)}
 			<div animate:flip={{ duration: 300 }}>
 				<RequestsListItem
-					data={{ ...request, author: request.viewerName }}
+					data={request}
 					index={request.status === 'waiting' ? index + 1 : null}
 					{disabled}
 					{dragDisabled}
@@ -101,7 +101,7 @@
 			{#if dragged}
 				<div class="requests-list__drag-overlay">
 					<RequestsListItem
-						data={{ ...dragged, author: dragged.viewerName }}
+						data={dragged}
 						preview={true}
 						index={items
 							.filter((item) => item.status === dragged.status)

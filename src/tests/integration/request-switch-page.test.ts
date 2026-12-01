@@ -51,7 +51,7 @@ describe('переключение заказа на главной', () => {
 	}
 	it('открывает модалку при выборе заказа и не меняет заказы при отказе', async () => {
 		await addActive(); await login();
-		await page.getByRole('button', { name: 'Взять', exact: true }).click();
+		await page.locator(`[aria-label="${QUEUE.waitingTitle}"] button[data-tooltip="Взять"]`).click();
 		await page.getByRole('dialog').waitFor();
 		await page.getByRole('button', { name: 'Не переключать' }).click();
 		await page.getByRole('dialog').waitFor({ state: 'hidden' });
@@ -61,7 +61,7 @@ describe('переключение заказа на главной', () => {
 	});
 	it('включает выбранный заказ без модалки, если активного нет', async () => {
 		await login();
-		await page.getByRole('button', { name: 'Взять', exact: true }).click();
+		await page.locator(`[aria-label="${QUEUE.waitingTitle}"] button[data-tooltip="Взять"]`).click();
 		await page.locator('.active-request-card').getByText(QUEUE.waitingTitle).waitFor();
 		expect(await page.getByRole('dialog').count()).toBe(0);
 		const [row] = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
@@ -78,7 +78,7 @@ describe('переключение заказа на главной', () => {
 	});
 	it.each(QUEUE.removalActions)('открывает подтверждение действия $button и сохраняет заказ при отказе', async ({ button }) => {
 		await login();
-		await page.getByRole('button', { name: button, exact: true }).click();
+		await page.locator(`[aria-label="${QUEUE.waitingTitle}"] button[data-tooltip="${button}"]`).click();
 		await page.getByRole('dialog').waitFor();
 		await page.getByRole('dialog').getByRole('button', { name: 'Отмена', exact: true }).click();
 		await page.getByRole('dialog').waitFor({ state: 'hidden' });
@@ -88,7 +88,7 @@ describe('переключение заказа на главной', () => {
 	});
 	it.each(QUEUE.removalActions)('после подтверждения $button скрывает заказ и сохраняет статус $status в БД', async ({ button, status }) => {
 		await login();
-		await page.getByRole('button', { name: button, exact: true }).click();
+		await page.locator(`[aria-label="${QUEUE.waitingTitle}"] button[data-tooltip="${button}"]`).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Ок', exact: true }).click();
 		await page.getByText(QUEUE.waitingTitle, { exact: true }).waitFor({ state: 'hidden' });
 		const [row] = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import '../lib/styles/global.scss';
+	import { page } from '$app/state';
+	import { asset } from '$app/paths';
 	import favicon from '@assets/svg/logo.svg';
 	import type { LayoutProps } from './$types';
 
@@ -9,6 +11,10 @@
 <svelte:head>
 	<link rel="icon" href={favicon} />
 	<title>Stream Queue</title>
+	<meta name="description" content="Управляйте очередью заказов во время стрима." />
+	<meta property="og:title" content="Stream Queue" />
+	<meta property="og:description" content="Управляйте очередью заказов во время стрима." />
+	<meta property="og:image" content={new URL(asset('share.png'), page.url.origin).href} />
 </svelte:head>
 
 <main class="base-layout">

@@ -16,7 +16,7 @@ describe('getYouTubeVideoTitle', () => {
 
 		expect(result).toBe('Название ролика');
 		const requestedUrl = fetchMock.mock.calls[0][0] as URL;
-		expect(requestedUrl.origin + requestedUrl.pathname).toBe('https://www.youtube.com/oembed');
+		expect(requestedUrl.origin + requestedUrl.pathname).toBe('https://noembed.com/embed');
 		expect(requestedUrl.searchParams.get('url')).toBe(
 			'https://www.youtube.com/watch?v=aaaaaaaaaaa'
 		);

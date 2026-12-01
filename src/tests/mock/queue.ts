@@ -39,6 +39,7 @@ export const QUEUE = {
 	pageRequests: [
 		{
 			id: 1,
+			queueId: 1, url: null, createdAt: new Date('2026-01-02T00:00:00Z'),
 			title: 'Отложенный заказ',
 			viewerName: 'Зритель',
 			description: null,
@@ -47,6 +48,7 @@ export const QUEUE = {
 		},
 		{
 			id: 2,
+			queueId: 1, url: null, createdAt: new Date('2026-01-02T00:00:00Z'),
 			title: 'Активный заказ',
 			viewerName: 'Зритель',
 			description: null,
@@ -55,6 +57,7 @@ export const QUEUE = {
 		},
 		{
 			id: 3,
+			queueId: 1, url: null, createdAt: new Date('2026-01-02T00:00:00Z'),
 			title: 'Ожидающий заказ',
 			viewerName: 'Зритель',
 			description: null,
@@ -63,6 +66,7 @@ export const QUEUE = {
 		},
 		{
 			id: 4,
+			queueId: 1, url: null, createdAt: new Date('2026-01-02T00:00:00Z'),
 			title: 'Выполненный заказ',
 			viewerName: 'Зритель',
 			description: null,
