@@ -4,7 +4,7 @@
 	import { slide } from 'svelte/transition';
 	import { z } from 'zod';
 
-	import { Button, Input, Loader } from '@atoms';
+	import { Button, Input, Loader, Logo } from '@atoms';
 	import { registrationSchema } from '../../lib/utils/auth/validation';
 	import type { ActionData } from './$types';
 
@@ -55,49 +55,52 @@
 </svelte:head>
 
 <div class="register">
-	{#if pending}
-		<Loader />
-	{/if}
+	{#if pending}<Loader />{/if}
 
-	<h1 class="register__title">Регистрация</h1>
+	<Logo class="register__logo" size="l" />
 
-	{#if formError}
-		<p class="register__form-error" transition:slide>{formError}</p>
-	{/if}
+	<div class="register__wrapper">
+		<h1 class="register__title">Регистрация</h1>
 
-	<form class="register__form" method="POST" novalidate use:enhance={formEnhancement}>
-		<Input
-			class="register__input"
-			name="email"
-			type="email"
-			placeholder="Email"
-			error={fieldErrors.email?.[0]}
-			oninput={clearFieldError}
-			bind:value={values.email}
-		/>
-		<Input
-			class="register__input"
-			name="password"
-			type="password"
-			placeholder="Пароль"
-			error={fieldErrors.password?.[0]}
-			oninput={clearFieldError}
-			bind:value={values.password}
-		/>
-		<Input
-			class="register__input"
-			name="confirmPassword"
-			type="password"
-			placeholder="Повторите пароль"
-			error={fieldErrors.confirmPassword?.[0]}
-			oninput={clearFieldError}
-			bind:value={values.confirmPassword}
-		/>
-		<Button class="register__button" type="submit">Зарегистрировать</Button>
-	</form>
-	<div class="register__links">
-		<a class="register__link" href={resolve('/login')}>Уже зарегистрированы?</a>
+		{#if formError}
+			<p class="register__form-error" transition:slide>{formError}</p>
+		{/if}
+
+		<form class="register__form" method="POST" novalidate use:enhance={formEnhancement}>
+			<Input
+				class="register__input"
+				name="email"
+				type="email"
+				placeholder="Email"
+				error={fieldErrors.email?.[0]}
+				oninput={clearFieldError}
+				bind:value={values.email}
+			/>
+			<Input
+				class="register__input"
+				name="password"
+				type="password"
+				placeholder="Пароль"
+				error={fieldErrors.password?.[0]}
+				oninput={clearFieldError}
+				bind:value={values.password}
+			/>
+			<Input
+				class="register__input"
+				name="confirmPassword"
+				type="password"
+				placeholder="Повторите пароль"
+				error={fieldErrors.confirmPassword?.[0]}
+				oninput={clearFieldError}
+				bind:value={values.confirmPassword}
+			/>
+			<Button class="register__button" type="submit">Зарегистрировать</Button>
+		</form>
+		<div class="register__links">
+			<a class="register__link" href={resolve('/login')}>Уже зарегистрированы?</a>
+		</div>
 	</div>
+
 	<div class="register__light"></div>
 </div>
 

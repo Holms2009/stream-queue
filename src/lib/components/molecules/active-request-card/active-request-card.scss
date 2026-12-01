@@ -16,12 +16,13 @@
 
 	&__header {
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
 	}
 
 	&__label {
 		@include text-14;
+
+		margin-left: 8px;
 
 		font-weight: 700;
 
@@ -30,10 +31,54 @@
 		}
 	}
 
+	&__actions {
+		margin-left: auto;
+		display: flex;
+		gap: 8px;
+	}
+
+	&__action {
+		padding: 0;
+		width: 20px;
+		height: 20px;
+
+		color: $COLOR_WHITE_1;
+
+		background: none;
+		border: none;
+
+		transition: all 0.3s ease;
+		cursor: pointer;
+
+		&:disabled {
+			opacity: 0.5;
+
+			pointer-events: none;
+			cursor: default;
+		}
+
+		&:not(:disabled):hover {
+			color: $COLOR_WHITE_3;
+		}
+
+		&:not(:disabled):active {
+			scale: 0.95;
+		}
+	}
+
 	&__title {
 		@include heading-5;
 
 		margin-top: 8px;
+		width: fit-content;
+		max-width: 90%;
+
+		color: $COLOR_WHITE_1;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		text-underline-offset: 3px;
+		text-decoration-thickness: 2px;
 
 		@media screen and (min-width: $BREAKPOINT_SM) {
 			@include heading-4;
@@ -44,6 +89,8 @@
 
 	&__author {
 		@include text-14;
+
+		margin-top: 4px;
 
 		color: $COLOR_BLACK_2;
 
@@ -68,6 +115,9 @@
 :global {
 	.active-request-card {
 		&__icon {
+			position: relative;
+			bottom: 2px;
+
 			animation: iconRotate 2s linear infinite;
 		}
 

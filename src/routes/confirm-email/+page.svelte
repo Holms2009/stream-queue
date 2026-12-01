@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 
-	import { Button } from '@atoms';
+	import { Button, Logo } from '@atoms';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
@@ -14,6 +14,7 @@
 </svelte:head>
 
 <div class="confirm-email">
+	<Logo class="register-success__logo" size="l" />
 	<div class="confirm-email__container">
 		{#if !form}
 			<h1 class="confirm-email__title">Подтверждение почты</h1>

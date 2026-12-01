@@ -1,4 +1,4 @@
-import type { RequestStatus } from '@server/request';
+import type { TRequest } from '@db/types';
 
 export type QueueGroup = 'waiting' | 'deferred';
 
@@ -59,10 +59,4 @@ export function countQueueRequests(requests: { status: string }[]): Record<Queue
 	return counts;
 }
 
-export type DragRequest = {
-	id: number;
-	title: string;
-	viewerName: string;
-	status: RequestStatus;
-	position: number | null;
-};
+export type DragRequest = TRequest;

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns } from 'drizzle-orm';
 
 import { db } from '@db';
 import { queuesTable, requestsTable } from '@db/schema';
@@ -42,14 +42,7 @@ export async function getQueueRequests(
 	transaction?: TDatabaseTransaction
 ) {
 	return await (transaction ?? db)
-		.select({
-			id: requestsTable.id,
-			title: requestsTable.title,
-			viewerName: requestsTable.viewerName,
-			description: requestsTable.description,
-			status: requestsTable.status,
-			position: requestsTable.position
-		})
+		.select(getTableColumns(requestsTable))
 		.from(requestsTable)
 		.innerJoin(queuesTable, eq(requestsTable.queueId, queuesTable.id))
 		.where(and(eq(queuesTable.id, queueId), eq(queuesTable.userId, userId)))
@@ -58,6 +51,7 @@ export async function getQueueRequests(
 
 export async function getLatestQueueWithRequests(userId: number) {
 	const queue = await getLatestQueue(userId);
+
 	if (!queue) return null;
 	const requests = await getQueueRequests(userId, queue.id);
 

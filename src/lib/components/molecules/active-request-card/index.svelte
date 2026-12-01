@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { Check, Volleyball } from '@lucide/svelte';
+	import { Check, Copy, Tags, Volleyball } from '@lucide/svelte';
 
 	import { Button } from '@atoms';
+	import type { TRequest } from '@server/db/types';
+	import { copyToClipboard } from '../../../utils';
 
 	type Props = {
-		data: {
-			title: string;
-			author: string;
-		};
+		data: TRequest;
 		class?: string;
 		canTakeNext: boolean;
 		disabled?: boolean;
@@ -25,15 +24,61 @@
 		onDefer,
 		onComplete
 	}: Props = $props();
+
+	async function copyValue(value: string) {
+		try {
+			await copyToClipboard(value);
+		} catch (error) {
+			console.error('Не удалось скопировать данные:', error);
+		}
+	}
+
+	function handleCopyUrl() {
+		if (data.url) void copyValue(data.url);
+	}
+
+	function handleCopyTitle() {
+		void copyValue(data.title);
+	}
 </script>
 
 <div class={['active-request-card', className]}>
 	<div class="active-request-card__header">
-		<h6 class="active-request-card__label">Сейчас выполняется</h6>
 		<Volleyball class="active-request-card__icon" size={20} />
+		<h6 class="active-request-card__label">Сейчас выполняется</h6>
+		<div class="active-request-card__actions">
+			<button
+				class="active-request-card__action tooltip tooltip_bottom"
+				data-tooltip="Копировать ссылку"
+				onclick={handleCopyUrl}
+				disabled={!data.url}
+			>
+				<Tags size="100%" />
+			</button>
+			<button
+				class="active-request-card__action tooltip tooltip_bottom"
+				data-tooltip="Копировать название"
+				onclick={handleCopyTitle}
+				disabled={data.title === data.url}
+			>
+				<Copy size="100%" />
+			</button>
+		</div>
 	</div>
-	<h4 class="active-request-card__title">{data.title}</h4>
-	<span class="active-request-card__author">Заказал: {data.author}</span>
+	{#if data.url}
+		<a
+			class="active-request-card__title"
+			href={data.url}
+			target="_blank"
+			title={data.title}
+			rel="external noopener noreferrer"
+		>
+			{data.title}
+		</a>
+	{:else}
+		<h4 class="active-request-card__title" title={data.title}>{data.title}</h4>
+	{/if}
+	<span class="active-request-card__author">Заказал: {data.viewerName}</span>
 	<div class="active-request-card__buttons">
 		<Button class="active-request-card__button" variant="white" {disabled} onclick={onNext}>
 			<Check class="active-request-card__checkmark" size={18} />{canTakeNext

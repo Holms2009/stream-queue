@@ -1,0 +1,26 @@
+@use '/src/lib/styles/index' as *;
+
+.logo {
+	width: fit-content;
+
+	&__text {
+		color: transparent;
+		text-transform: uppercase;
+
+		background: linear-gradient(90deg, #328dcb, #b44fd1);
+		background-clip: text;
+		-webkit-background-clip: text;
+	}
+
+	&_s &__text {
+		@include heading-5;
+	}
+
+	&_m &__text {
+		@include heading-3;
+	}
+
+	&_l &__text {
+		@include heading-1;
+	}
+}

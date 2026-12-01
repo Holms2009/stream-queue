@@ -17,7 +17,7 @@
 		&-label {
 			@include text-16;
 
-			color: $COLOR_GRAY_1;
+			color: $COLOR_GRAY_2;
 		}
 	}
 
@@ -27,12 +27,17 @@
 	}
 
 	&__card-wrapper {
+		width: 100%;
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: 100%;
 
 		& > div {
 			grid-area: 1 / 1;
 		}
+	}
+
+	&__card-transition-wrapper {
+		max-width: 100%;
 	}
 
 	&__border {
@@ -45,8 +50,6 @@
 			margin-bottom: 16px;
 		}
 	}
-
-
 }
 
 :global {

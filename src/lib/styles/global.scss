@@ -20,3 +20,56 @@ a {
 		opacity: 0.9;
 	}
 }
+
+.tooltip {
+	position: relative;
+
+	&::after {
+		content: attr(data-tooltip);
+
+		@include text-12;
+
+		position: absolute;
+
+		padding: 4px 12px;
+
+		color: $COLOR_WHITE_1;
+		white-space: nowrap;
+
+		background-color: $COLOR_BLACK_1;
+		border: 1px solid $COLOR_GRAY_1;
+		border-radius: 4px;
+		opacity: 0;
+
+		transition: opacity 0.2s ease;
+		pointer-events: none;
+	}
+
+	&_top::after {
+		bottom: calc(100% + 4px);
+		left: 50%;
+		transform: translate(-50%, 0);
+	}
+
+	&_bottom::after {
+		top: calc(100% + 4px);
+		left: 50%;
+		transform: translate(-50%, 0);
+	}
+
+	&_left::after {
+		right: calc(100% + 4px);
+		top: 50%;
+		transform: translate(0, -50%);
+	}
+
+	&_right::after {
+		left: calc(100% + 4px);
+		top: 50%;
+		transform: translate(0, -50%);
+	}
+
+	&:hover::after {
+		opacity: 0.9;
+	}
+}

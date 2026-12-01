@@ -4,7 +4,7 @@
 	import { slide } from 'svelte/transition';
 	import { z } from 'zod';
 
-	import { Button, Input, Loader } from '@atoms';
+	import { Button, Input, Loader, Logo } from '@atoms';
 	import { loginSchema } from '../../lib/utils/auth/validation';
 	import type { ActionData } from './$types';
 
@@ -51,41 +51,44 @@
 </svelte:head>
 
 <div class="login">
-	{#if pending}
-		<Loader />
-	{/if}
+	{#if pending}<Loader />{/if}
 
-	<h1 class="login__title">Вход</h1>
+	<Logo class="login__logo" size="l" />
 
-	{#if formError}
-		<p class="login__form-error" transition:slide>{formError}</p>
-	{/if}
+	<div class="login__wrapper">
+		<h1 class="login__title">Вход</h1>
 
-	<form class="login__form" method="POST" novalidate use:enhance={formEnhancement}>
-		<Input
-			class="login__input"
-			name="email"
-			type="email"
-			placeholder="Email"
-			error={fieldErrors.email?.[0]}
-			oninput={clearFieldError}
-			bind:value={values.email}
-		/>
-		<Input
-			class="login__input"
-			name="password"
-			type="password"
-			placeholder="Пароль"
-			error={fieldErrors.password?.[0]}
-			oninput={clearFieldError}
-			bind:value={values.password}
-		/>
-		<Button class="login__button" type="submit">Войти</Button>
-	</form>
-	<div class="login__links">
-		<a class="login__link" href={resolve('/register')}>Создать аккаунт</a>
-		<a class="login__link" href={resolve('/forgot-password')}>Забыли пароль?</a>
+		{#if formError}
+			<p class="login__form-error" transition:slide>{formError}</p>
+		{/if}
+
+		<form class="login__form" method="POST" novalidate use:enhance={formEnhancement}>
+			<Input
+				class="login__input"
+				name="email"
+				type="email"
+				placeholder="Email"
+				error={fieldErrors.email?.[0]}
+				oninput={clearFieldError}
+				bind:value={values.email}
+			/>
+			<Input
+				class="login__input"
+				name="password"
+				type="password"
+				placeholder="Пароль"
+				error={fieldErrors.password?.[0]}
+				oninput={clearFieldError}
+				bind:value={values.password}
+			/>
+			<Button class="login__button" type="submit">Войти</Button>
+		</form>
+		<div class="login__links">
+			<a class="login__link" href={resolve('/register')}>Создать аккаунт</a>
+			<a class="login__link" href={resolve('/forgot-password')}>Забыли пароль?</a>
+		</div>
 	</div>
+
 	<div class="login__light"></div>
 </div>
 

@@ -4,7 +4,7 @@
 	import { slide } from 'svelte/transition';
 	import { z } from 'zod';
 
-	import { Button, Input, Loader } from '@atoms';
+	import { Button, Input, Loader, Logo } from '@atoms';
 	import { passwordResetRequestSchema } from '../../lib/utils/auth/validation';
 	import type { AppErrors } from '../../lib/utils/errors';
 
@@ -59,31 +59,36 @@
 		<Loader />
 	{/if}
 
-	<h1 class="forgot-password__title">Восстановление пароля</h1>
+	<Logo class="forgot-password__logo" size="l" />
 
-	{#if sent}
-		<p class="forgot-password__message">
-			Если аккаунт с такой почтой существует, мы отправили письмо для сброса пароля.
-		</p>
-	{:else}
-		{#if formError}
-			<p class="forgot-password__form-error" transition:slide>{formError}</p>
+	<div class="forgot-password__wrapper">
+		<h1 class="forgot-password__title">Восстановление пароля</h1>
+
+		{#if sent}
+			<p class="forgot-password__message">
+				Если аккаунт с такой почтой существует, мы отправили письмо для сброса пароля.
+			</p>
+		{:else}
+			{#if formError}
+				<p class="forgot-password__form-error" transition:slide>{formError}</p>
+			{/if}
+
+			<form class="forgot-password__form" method="POST" novalidate use:enhance={formEnhancement}>
+				<Input
+					class="forgot-password__input"
+					name="email"
+					type="email"
+					placeholder="Email"
+					error={fieldErrors.email?.[0]}
+					oninput={clearEmailError}
+					bind:value={values.email}
+				/>
+				<Button class="forgot-password__button" type="submit">Отправить письмо</Button>
+			</form>
 		{/if}
+		<a class="forgot-password__link" href={resolve('/login')}>Вернуться ко входу</a>
+	</div>
 
-		<form class="forgot-password__form" method="POST" novalidate use:enhance={formEnhancement}>
-			<Input
-				class="forgot-password__input"
-				name="email"
-				type="email"
-				placeholder="Email"
-				error={fieldErrors.email?.[0]}
-				oninput={clearEmailError}
-				bind:value={values.email}
-			/>
-			<Button class="forgot-password__button" type="submit">Отправить письмо</Button>
-		</form>
-	{/if}
-	<a class="forgot-password__link" href={resolve('/login')}>Вернуться ко входу</a>
 	<div class="forgot-password__light"></div>
 </div>
 

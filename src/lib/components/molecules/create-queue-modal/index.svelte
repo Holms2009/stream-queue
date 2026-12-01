@@ -1,11 +1,7 @@
 <script lang="ts">
 	import { Button, Modal } from '@atoms';
 
-	type Props = {
-		open?: boolean;
-		hasUnfinishedRequests: boolean;
-		onConfirm: () => void;
-	};
+	type Props = { open?: boolean; hasUnfinishedRequests: boolean; onConfirm: () => void };
 
 	let { open = $bindable(false), hasUnfinishedRequests, onConfirm }: Props = $props();
 
@@ -22,7 +18,9 @@
 <Modal
 	bind:open
 	title="Создать новую очередь?"
-	description={hasUnfinishedRequests ? 'В текущей очереди остались незавершённые заказы.' : undefined}
+	description={hasUnfinishedRequests
+		? 'В текущей очереди остались незавершённые заказы. Они будут потеряны.'
+		: undefined}
 >
 	<div class="create-queue-modal__buttons">
 		<Button class="create-queue-modal__button" onclick={confirm}>Создать</Button>

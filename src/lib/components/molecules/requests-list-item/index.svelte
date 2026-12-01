@@ -5,12 +5,12 @@
 	import { fade, fly } from 'svelte/transition';
 	import { untrack } from 'svelte';
 	import { getRequestStatusLabel } from '../../../utils';
-	import type { RequestStatus } from '@server/request';
+	import type { TRequest } from '@db/types';
 
 	type Props = {
 		class?: string;
 		index: number | null;
-		data: { id: number; title: string; author: string; status: RequestStatus };
+		data: TRequest;
 		dragDisabled?: boolean;
 		preview?: boolean;
 		onMoveToEnd: () => void;
@@ -76,10 +76,12 @@
 	<div class="requests-list-item__index-wrapper">
 		<span class="requests-list-item__index">{index}</span>
 	</div>
-	<div class="requests-list-item__text-wrapper">
-		<h5 class="requests-list-item__title">{data.title}</h5>
+	<div class="requests-list-item__info">
+		<div class="requests-list-item__title-wrapper">
+			<span class="requests-list-item__title" title={data.title}>{data.title}</span>
+		</div>
 		<div class="requests-list-item__text-bottom">
-			<span class="requests-list-item__author">{data.author}</span>
+			<span class="requests-list-item__author">{data.viewerName}</span>
 			<Circle size={5} />
 			<span class={['requests-list-item__status', data.status]}>
 				{getRequestStatusLabel(data.status)}
@@ -89,26 +91,26 @@
 
 	<div class="requests-list-item__controls">
 		<button
-			class="requests-list-item__button requests-list-item__button_activate"
+			class="requests-list-item__button requests-list-item__button_activate tooltip tooltip_left"
 			onclick={onActivate}
 			{disabled}
-			title="Взять"
+			data-tooltip="Взять"
 		>
 			<Play size="100%" />
 		</button>
 		<button
-			class="requests-list-item__button"
+			class="requests-list-item__button tooltip tooltip_left"
 			onclick={onMoveToEnd}
-			title="В конец"
 			disabled={data.status === 'deferred' || disabled}
+			data-tooltip="В конец"
 		>
 			<ListEnd size="100%" />
 		</button>
 		<button
-			class="requests-list-item__button"
+			class="requests-list-item__button tooltip tooltip_left"
 			onclick={() => onChangeStatus(data.status === 'deferred' ? 'waiting' : 'deferred')}
 			{disabled}
-			title={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
+			data-tooltip={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
 		>
 			{#if data.status === 'deferred'}
 				<SquareChevronsUp size="100%" />
@@ -117,10 +119,10 @@
 			{/if}
 		</button>
 		<button
-			class="requests-list-item__button requests-list-item__button_remove"
+			class="requests-list-item__button requests-list-item__button_remove tooltip tooltip_left"
 			onclick={onRemove}
 			{disabled}
-			title="Удалить"
+			data-tooltip="Удалить"
 		>
 			<Trash size="100%" />
 		</button>

@@ -3,8 +3,6 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 
 import { getLatestQueueWithRequests } from '@db/actions/queue';
-import { deleteSession } from '@db/actions/session';
-import { deleteSessionTokenCookie } from '@server/auth/session';
 import { createRequest } from '@server/request';
 import { createRequestSchema, requestIdSchema } from '../../lib/utils/request/validation';
 import type { AppErrors } from '../../lib/utils/errors';
@@ -87,19 +85,5 @@ export const actions = {
 				} satisfies AppErrors
 			});
 		}
-	},
-	logout: async (event) => {
-		const { session } = event.locals;
-
-		if (!session) redirect(303, resolve('/login'));
-
-		try {
-			await deleteSession(session.id);
-		} catch {
-			return fail(500, { error: 'Не удалось выйти. Попробуйте позже.' });
-		}
-
-		deleteSessionTokenCookie(event);
-		redirect(303, resolve('/login'));
 	}
 } satisfies Actions;

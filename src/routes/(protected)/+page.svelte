@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { Loader } from '@atoms';
 	import {
 		ActiveRequestCard,
 		ConfirmModal,
@@ -25,7 +27,21 @@
 	import { quadOut } from 'svelte/easing';
 	import { getVerbForm } from '../../lib/utils';
 
-	let { data, form }: PageProps = $props();
+	let { data }: PageProps = $props();
+	let pendingLogout = $state(false);
+
+	async function handleLogout() {
+		if (pendingLogout) return;
+		pendingLogout = true;
+		try {
+			const response = await fetch('/api/logout', { method: 'POST' });
+			if (!response.ok) throw new Error('Не удалось выйти из аккаунта');
+			window.location.assign(resolve('/login'));
+		} catch (error) {
+			console.error('Не удалось выйти из аккаунта:', error);
+			pendingLogout = false;
+		}
+	}
 
 	let activeRequest = $derived(data.requests.find((request) => request.status === 'active'));
 	type RequestMove = { requestId: number; position: number };
@@ -47,9 +63,11 @@
 	let selectedRequestId = $state<number | null>(null);
 	let createQueueModalOpen = $state(false);
 	let creatingQueue = $state(false);
-	let hasUnfinishedRequests = $derived(data.requests.some(({ status }) =>
-		status === 'waiting' || status === 'deferred' || status === 'active'
-	));
+	let hasUnfinishedRequests = $derived(
+		data.requests.some(
+			({ status }) => status === 'waiting' || status === 'deferred' || status === 'active'
+		)
+	);
 
 	function openCreateQueueModal() {
 		createQueueModalOpen = true;
@@ -212,30 +230,27 @@
 	<title>Stream Queue</title>
 </svelte:head>
 
-<RequestSwitchModal bind:open={switchModalOpen} onSelect={handleSwitchRequest} />
-<CreateQueueModal bind:open={createQueueModalOpen} {hasUnfinishedRequests} onConfirm={handleCreateQueue} />
-<ConfirmModal
-	open={pendingConfirmation !== null}
-	onConfirm={() => pendingConfirmation?.()}
-	onClose={() => (pendingConfirmation = null)}
-/>
+<section class="main">
+	{#if pendingLogout}<Loader />{/if}
 
-<div class="main">
 	<UserMenu
 		class="main__user-menu"
 		user={data.user}
 		createQueueDisabled={!data.requests.length || creatingQueue || activationPending || savingMoves}
 		onCreateQueue={openCreateQueueModal}
-		error={form && 'error' in form ? form.error : undefined}
+		onLogout={handleLogout}
 	/>
 
 	<div class="main__card-wrapper">
 		{#key activeRequest?.id ?? 'empty'}
-			<div transition:scale={{ start: 0.5, duration: 300, easing: quadOut }}>
+			<div
+				class="main__card-transition-wrapper"
+				transition:scale={{ start: 0.5, duration: 300, easing: quadOut }}
+			>
 				{#if activeRequest}
 					<ActiveRequestCard
 						class="main__active-request"
-						data={{ title: activeRequest.title, author: activeRequest.viewerName }}
+						data={activeRequest}
 						canTakeNext={queueRequests.length > 0}
 						disabled={activationPending || savingMoves}
 						onNext={handleCompleteAndTakeNext}
@@ -290,7 +305,19 @@
 	/>
 	<div class="main__border main__border_bottom"></div>
 	<RequestAddForm class="main__request-add-form" queueId={data.queue.id} />
-</div>
+
+	<RequestSwitchModal bind:open={switchModalOpen} onSelect={handleSwitchRequest} />
+	<CreateQueueModal
+		bind:open={createQueueModalOpen}
+		{hasUnfinishedRequests}
+		onConfirm={handleCreateQueue}
+	/>
+	<ConfirmModal
+		open={pendingConfirmation !== null}
+		onConfirm={() => pendingConfirmation?.()}
+		onClose={() => (pendingConfirmation = null)}
+	/>
+</section>
 
 <style lang="scss">
 	@use './page.scss';
