@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { db } from '@db';
+import { queuesTable, requestsTable, usersTable } from '@db/schema';
+import { createRequest } from '@server/request';
 import { asc, eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { DATABASE_URL } from '$app/env/private';
-import { db } from '@db';
-import { createRequest } from '@server/request';
-import { queuesTable, requestsTable, usersTable } from '@db/schema';
+
 import { QUEUE } from '../mock/queue';
 import { REGISTRATION } from '../mock/registration';
 
@@ -60,16 +62,20 @@ describe('добавление заказа в БД', () => {
 			reason: 'invalid',
 			errors: { fieldErrors: { url: expect.any(Array) } }
 		});
-		expect(await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId))).toHaveLength(0);
+		expect(
+			await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId))
+		).toHaveLength(0);
 	});
 	it('добавляет в конец ожидающих независимо от позиций отложенных', async () => {
-		await db.insert(requestsTable).values({
-			queueId,
-			title: QUEUE.deferredTitle,
-			viewerName: QUEUE.viewerName,
-			status: 'deferred',
-			position: 10
-		});
+		await db
+			.insert(requestsTable)
+			.values({
+				queueId,
+				title: QUEUE.deferredTitle,
+				viewerName: QUEUE.viewerName,
+				status: 'deferred',
+				position: 10
+			});
 		const data = { title: QUEUE.title, viewerName: QUEUE.viewerName };
 		expect(await createRequest({ userId: userId!, queueId, input: data })).toEqual({
 			success: true

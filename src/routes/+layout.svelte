@@ -1,8 +1,11 @@
 <script lang="ts">
-	import '../lib/styles/global.scss';
-	import { page } from '$app/state';
-	import { asset } from '$app/paths';
 	import favicon from '@assets/svg/logo.svg';
+
+	import { asset } from '$app/paths';
+	import { page } from '$app/state';
+
+	import '../lib/styles/global.scss';
+
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers';
 	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
-	import { flip } from 'svelte/animate';
 	import type { ComponentProps } from 'svelte';
+	import { flip } from 'svelte/animate';
+
 	import { RequestsListItem } from '@molecules';
+
 	import { moveRequest, type DragRequest, type QueueGroup } from '../../../utils/request';
 
 	type Props = {

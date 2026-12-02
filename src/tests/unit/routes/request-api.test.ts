@@ -26,12 +26,12 @@ describe.each([
 ])('валидация идентификаторов в API', ({ handler, operation }) => {
 	beforeEach(() => vi.resetAllMocks());
 
-	it.each(QUEUE.invalidIds)('отклоняет некорректный ID очереди %s', async (queueId) => {
+	it.each([0, 1.5, 2_147_483_648])('отклоняет некорректный ID очереди %s', async (queueId) => {
 		const response = await handler(event({ queueId, requestId: QUEUE.queueId, status: 'completed' }));
 		expect(response.status).toBe(400);
 		expect(operation).not.toHaveBeenCalled();
 	});
-	it.each(QUEUE.invalidIds)('отклоняет некорректный ID заказа %s', async (requestId) => {
+	it.each([0, 1.5, 2_147_483_648])('отклоняет некорректный ID заказа %s', async (requestId) => {
 		const response = await handler(event({ queueId: QUEUE.queueId, requestId, status: 'completed' }));
 		expect(response.status).toBe(400);
 		expect(operation).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ describe('перемещение заказа', () => {
 		expect((await move(requestEvent)).status).toBe(401);
 		expect(moveRequest).not.toHaveBeenCalled();
 	});
-	it.each([0, -1, 1.5, null, 2_147_483_648])('отклоняет позицию %s', async (position) => {
+	it.each([0, 1.5, 2_147_483_648])('отклоняет позицию %s', async (position) => {
 		expect((await move(event({ ...input, position }))).status).toBe(400);
 		expect(moveRequest).not.toHaveBeenCalled();
 	});

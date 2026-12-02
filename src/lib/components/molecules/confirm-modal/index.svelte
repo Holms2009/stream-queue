@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { Button, Modal } from '@atoms';
 
-	type Props = {
-		open?: boolean;
-		title?: string;
-		onConfirm: () => void;
-		onClose?: () => void;
-	};
+	type Props = { open?: boolean; title?: string; onConfirm: () => void; onClose?: () => void };
 
 	let { open = $bindable(false), title = 'Вы уверены?', onConfirm, onClose }: Props = $props();
 

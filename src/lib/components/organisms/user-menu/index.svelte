@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { CircleUser, Menu } from '@lucide/svelte';
 	import { DropdownMenu } from 'bits-ui';
+
+	import { resolve } from '$app/paths';
+
 	import { ConfirmModal } from '@molecules';
 
 	type Props = {
@@ -24,7 +26,6 @@
 	function confirmLogout() {
 		logoutConfirmationOpen = true;
 	}
-
 </script>
 
 <div class={['user-menu', className]}>

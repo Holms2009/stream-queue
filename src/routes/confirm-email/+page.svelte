@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 
 	import { Button, Logo } from '@atoms';
+
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
