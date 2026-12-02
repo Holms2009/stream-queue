@@ -58,4 +58,23 @@
 		padding: 0 16px;
 		color: $COLOR_RED_1;
 	}
+
+	&__loader {
+		position: absolute;
+		top: 6px;
+		right: 12px;
+
+		width: 24px;
+		height: 24px;
+
+		color: $COLOR_BLUE_1;
+
+		animation: loader-spin 1s linear infinite;
+	}
+}
+
+@keyframes loader-spin {
+	to {
+		transform: rotate(360deg);
+	}
 }

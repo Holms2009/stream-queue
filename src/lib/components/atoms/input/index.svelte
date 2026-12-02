@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Eye, EyeOff } from '@lucide/svelte';
+	import { Eye, EyeOff, Loader2 } from '@lucide/svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { slide } from 'svelte/transition';
 
@@ -8,9 +8,17 @@
 		type?: InputType;
 		value?: string;
 		error?: string;
+		loading?: boolean;
 	};
 
-	let { type = 'text', value = $bindable(''), class: className, error, ...rest }: Props = $props();
+	let {
+		type = 'text',
+		value = $bindable(''),
+		class: className,
+		loading = false,
+		error,
+		...rest
+	}: Props = $props();
 	let showPassword = $state(false);
 	let actualInputType = $derived(type === 'password' ? (showPassword ? 'text' : type) : type);
 
@@ -38,6 +46,11 @@
 	{/if}
 	{#if error}
 		<p class="input__error" transition:slide>{error}</p>
+	{/if}
+	{#if loading}
+		<div class="input__loader">
+			<Loader2 size="100%" />
+		</div>
 	{/if}
 </div>
 

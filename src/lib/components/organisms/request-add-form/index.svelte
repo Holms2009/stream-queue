@@ -134,7 +134,7 @@
 			bind:value={values.title}
 			error={fieldErrors.title?.[0]}
 			oninput={handleTitleInput}
-			aria-busy={titlePending}
+			loading={titlePending}
 			placeholder="Клип, игра или другой заказ"
 			autocomplete="off"
 		/>
