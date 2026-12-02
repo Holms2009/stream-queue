@@ -42,7 +42,7 @@ describe('resendEmailVerification', () => {
 		vi.mocked(getUserByID).mockResolvedValue(EMAIL_VERIFICATION.account);
 		vi.mocked(createEmailVerificationToken).mockResolvedValue(EMAIL_VERIFICATION.token);
 
-		await resendEmailVerification(EMAIL_VERIFICATION.account.id, EMAIL_VERIFICATION.origin);
+		expect(await resendEmailVerification(EMAIL_VERIFICATION.account.id, EMAIL_VERIFICATION.origin)).toBe('sent');
 
 		expect(createEmailVerificationToken).toHaveBeenCalledExactlyOnceWith(1);
 		expect(sendEmailVerifyLink).toHaveBeenCalledExactlyOnceWith({
@@ -55,7 +55,7 @@ describe('resendEmailVerification', () => {
 	it('не отправляет письмо, если пользователь не найден', async () => {
 		vi.mocked(getUserByID).mockResolvedValue(null);
 
-		await resendEmailVerification(EMAIL_VERIFICATION.account.id, EMAIL_VERIFICATION.origin);
+		expect(await resendEmailVerification(EMAIL_VERIFICATION.account.id, EMAIL_VERIFICATION.origin)).toBe('not_found');
 
 		expect(createEmailVerificationToken).not.toHaveBeenCalled();
 		expect(sendEmailVerifyLink).not.toHaveBeenCalled();
@@ -67,9 +67,16 @@ describe('resendEmailVerification', () => {
 			emailVerified: true
 		});
 
-		await resendEmailVerification(EMAIL_VERIFICATION.account.id, EMAIL_VERIFICATION.origin);
+		expect(await resendEmailVerification(EMAIL_VERIFICATION.account.id, EMAIL_VERIFICATION.origin)).toBe('already_verified');
 
 		expect(createEmailVerificationToken).not.toHaveBeenCalled();
+		expect(sendEmailVerifyLink).not.toHaveBeenCalled();
+	});
+
+	it('возвращает статус подтверждения, если почта подтвердилась при создании токена', async () => {
+		vi.mocked(getUserByID).mockResolvedValue(EMAIL_VERIFICATION.account);
+		vi.mocked(createEmailVerificationToken).mockResolvedValue(null);
+		expect(await resendEmailVerification(EMAIL_VERIFICATION.account.id, EMAIL_VERIFICATION.origin)).toBe('already_verified');
 		expect(sendEmailVerifyLink).not.toHaveBeenCalled();
 	});
 

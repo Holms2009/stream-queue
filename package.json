@@ -36,6 +36,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"@react-email/ui": "6.11.17",
 		"@sveltejs/adapter-node": "^6.0.0",
 		"@sveltejs/kit": "^3.0.0",

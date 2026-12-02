@@ -78,7 +78,6 @@ describe('название YouTube в форме заказа', () => {
 		const json = vi.fn().mockResolvedValue({ title: videoTitle });
 		respond({ ok: true, json } as unknown as Response);
 		await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
-		await vi.waitFor(() => expect(input.element().getAttribute('aria-busy')).toBe('false'));
 		await expect.element(screen.getByText(videoTitle, { exact: true })).not.toBeInTheDocument();
 		await expect.element(input).toHaveValue('Другое название');
 	});

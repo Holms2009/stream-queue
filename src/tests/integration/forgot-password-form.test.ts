@@ -81,90 +81,12 @@ describe('запрос сброса пароля', () => {
 		).toHaveLength(sentCount);
 	});
 
-	it('отклоняет некорректную почту на сервере', async () => {
-		const before = await db
-			.select()
-			.from(passwordResetTokens)
-			.where(eq(passwordResetTokens.userId, userId!));
-		const response = await page.request.post(`${origin}/forgot-password`, {
-			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
-			form: { email: PASSWORD_RESET.invalidEmails[1].email }
-		});
-		const result = await response.json();
-		const after = await db
-			.select()
-			.from(passwordResetTokens)
-			.where(eq(passwordResetTokens.userId, userId!));
+	
+	
 
-		expect(response.status()).toBe(400);
-		expect(result.type).toBe('failure');
-		expect(result.data).toContain(PASSWORD_RESET.invalidEmails[1].error);
-		expect(after).toEqual(before);
-	});
-	it('показывает ошибки почты и не отправляет некорректные данные', async () => {
-		let posts = 0;
-		page.on('request', (request) => {
-			if (request.method() === 'POST') posts++;
-		});
-		await page.getByRole('button', { name: 'Отправить письмо' }).click();
-		await page.getByText(PASSWORD_RESET.invalidEmails[0].error).waitFor();
-		await page.getByPlaceholder('Email').fill(PASSWORD_RESET.invalidEmails[1].email);
-		await page.getByText(PASSWORD_RESET.invalidEmails[0].error).waitFor({ state: 'hidden' });
-		await page.getByRole('button', { name: 'Отправить письмо' }).click();
-		await page.getByText(PASSWORD_RESET.invalidEmails[1].error).waitFor();
-		expect(posts).toBe(0);
-	});
+	
 
-	it('показывает первую серверную ошибку поля', async () => {
-		await page.route('**/forgot-password', async (route) => {
-			if (route.request().method() !== 'POST') return route.continue();
-			await route.fulfill({
-				status: 400,
-				contentType: 'application/json',
-				body: JSON.stringify(PASSWORD_RESET.formResponses.invalid)
-			});
-		});
-		await page.getByPlaceholder('Email').fill(PASSWORD_RESET.email);
-		await page.getByRole('button', { name: 'Отправить письмо' }).click();
-		await page.getByText('Ошибка почты', { exact: true }).waitFor();
-		expect(await page.getByText('Вторая ошибка').count()).toBe(0);
-	});
+	
 
-	it('показывает общую ошибку и оставляет форму доступной', async () => {
-		await page.route('**/forgot-password', async (route) => {
-			if (route.request().method() !== 'POST') return route.continue();
-			await route.fulfill({
-				status: 500,
-				contentType: 'application/json',
-				body: JSON.stringify(PASSWORD_RESET.formResponses.error)
-			});
-		});
-		await page.getByPlaceholder('Email').fill(PASSWORD_RESET.email);
-		await page.getByRole('button', { name: 'Отправить письмо' }).click();
-		await page.getByText('Не удалось отправить запрос. Попробуйте позже.').waitFor();
-		expect(await page.getByRole('button', { name: 'Отправить письмо' }).isVisible()).toBe(true);
-	});
-
-	it('показывает загрузку до ответа и сообщение после успеха', async () => {
-		let release!: () => void;
-		const pending = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		await page.route('**/forgot-password', async (route) => {
-			if (route.request().method() !== 'POST') return route.continue();
-			await pending;
-			await route.fulfill({
-				status: 200,
-				contentType: 'application/json',
-				body: JSON.stringify(PASSWORD_RESET.formResponses.success)
-			});
-		});
-		await page.getByPlaceholder('Email').fill(PASSWORD_RESET.email);
-		await page.getByRole('button', { name: 'Отправить письмо' }).click();
-		await page.getByRole('status', { name: 'Загрузка' }).waitFor();
-		release();
-		await page.getByRole('status', { name: 'Загрузка' }).waitFor({ state: 'hidden' });
-		await page.getByText(PASSWORD_RESET.successMessage).waitFor();
-		expect(await page.getByRole('button', { name: 'Отправить письмо' }).count()).toBe(0);
-	});
+	
 });

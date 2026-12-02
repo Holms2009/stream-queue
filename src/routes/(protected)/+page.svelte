@@ -1,6 +1,10 @@
 <script lang="ts">
+	import { quadOut } from 'svelte/easing';
+	import { scale } from 'svelte/transition';
+
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+
 	import { Loader } from '@atoms';
 	import {
 		ActiveRequestCard,
@@ -10,11 +14,8 @@
 		RequestSwitchModal
 	} from '@molecules';
 	import { RequestAddForm, RequestsList, UserMenu } from '@organisms';
-	import {
-		activateRequest,
-		changeRequestStatus,
-		moveRequest as saveRequestMove
-	} from '../../lib/utils/request/api';
+
+	import { getVerbForm } from '../../lib/utils';
 	import {
 		countQueueRequests,
 		getNextRequestPosition,
@@ -22,10 +23,12 @@
 		sortQueueRequests,
 		type DragRequest
 	} from '../../lib/utils/request';
+	import {
+		activateRequest,
+		changeRequestStatus,
+		moveRequest as saveRequestMove
+	} from '../../lib/utils/request/api';
 	import type { PageProps } from './$types';
-	import { scale } from 'svelte/transition';
-	import { quadOut } from 'svelte/easing';
-	import { getVerbForm } from '../../lib/utils';
 
 	let { data }: PageProps = $props();
 	let pendingLogout = $state(false);

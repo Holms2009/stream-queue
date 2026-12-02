@@ -1,10 +1,7 @@
 <script lang="ts">
 	import { Button, Modal } from '@atoms';
 
-	type Props = {
-		open?: boolean;
-		onSelect: (status: 'completed' | 'deferred') => void;
-	};
+	type Props = { open?: boolean; onSelect: (status: 'completed' | 'deferred') => void };
 
 	let { open = $bindable(false), onSelect }: Props = $props();
 

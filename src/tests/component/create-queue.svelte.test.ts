@@ -1,23 +1,38 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+
 import { refreshAll } from '$app/navigation';
+
 import QueuePage from '../../routes/(protected)/+page.svelte';
 import { QUEUE } from '../mock/queue';
 
 vi.mock('$app/navigation', () => ({
-	refreshAll: vi.fn(), afterNavigate: vi.fn(), beforeNavigate: vi.fn(), onNavigate: vi.fn(),
-	goto: vi.fn(), invalidate: vi.fn(), invalidateAll: vi.fn(), disableScrollHandling: vi.fn(),
-	preloadData: vi.fn(), preloadCode: vi.fn(), pushState: vi.fn(), replaceState: vi.fn()
+	refreshAll: vi.fn(),
+	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
+	onNavigate: vi.fn(),
+	goto: vi.fn(),
+	invalidate: vi.fn(),
+	invalidateAll: vi.fn(),
+	disableScrollHandling: vi.fn(),
+	preloadData: vi.fn(),
+	preloadCode: vi.fn(),
+	pushState: vi.fn(),
+	replaceState: vi.fn()
 }));
 
-type Request = Omit<typeof QUEUE.pageRequests[number], 'status' | 'position'> & {
+type Request = Omit<(typeof QUEUE.pageRequests)[number], 'status' | 'position'> & {
 	status: 'waiting' | 'deferred' | 'active' | 'completed' | 'deleted';
 	position: number | null;
 };
 const warning = 'В текущей очереди остались незавершённые заказы.';
 
 function renderPage(requests: Request[]) {
-	return render(QueuePage, { data: { user: null, queue: { id: 1, createdAt: QUEUE.newerDate }, requests }, params: {}, form: null });
+	return render(QueuePage, {
+		data: { user: null, queue: { id: 1, createdAt: QUEUE.newerDate }, requests },
+		params: {},
+		form: null
+	});
 }
 
 async function openMenu(screen: ReturnType<typeof renderPage>) {
@@ -25,25 +40,37 @@ async function openMenu(screen: ReturnType<typeof renderPage>) {
 	return screen.getByRole('menuitem', { name: 'Новая очередь' });
 }
 
-beforeEach(() => { vi.mocked(refreshAll).mockResolvedValue(undefined); });
-afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+	vi.mocked(refreshAll).mockResolvedValue(undefined);
+});
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.clearAllMocks();
+	vi.unstubAllGlobals();
+});
 
 describe('создание новой очереди на странице', () => {
 	it('блокирует пункт для очереди без заказов', async () => {
 		const screen = renderPage([]);
 		await expect.element(await openMenu(screen)).toHaveAttribute('data-disabled');
 	});
-	it.each(['completed', 'deleted'] as const)('не показывает предупреждение для статуса %s', async (status) => {
-		const screen = renderPage([{ ...QUEUE.pageRequests[0], status }]);
-		await (await openMenu(screen)).click();
-		await expect.element(screen.getByRole('dialog')).toBeVisible();
-		await expect.element(screen.getByText(warning)).not.toBeInTheDocument();
-	});
-	it.each(['waiting', 'deferred', 'active'] as const)('показывает предупреждение для статуса %s', async (status) => {
-		const screen = renderPage([{ ...QUEUE.pageRequests[0], status }]);
-		await (await openMenu(screen)).click();
-		await expect.element(screen.getByText(warning)).toBeVisible();
-	});
+	it.each(['completed', 'deleted'] as const)(
+		'не показывает предупреждение для статуса %s',
+		async (status) => {
+			const screen = renderPage([{ ...QUEUE.pageRequests[0], status }]);
+			await (await openMenu(screen)).click();
+			await expect.element(screen.getByRole('dialog')).toBeVisible();
+			await expect.element(screen.getByText(warning)).not.toBeInTheDocument();
+		}
+	);
+	it.each(['waiting', 'deferred', 'active'] as const)(
+		'показывает предупреждение для статуса %s',
+		async (status) => {
+			const screen = renderPage([{ ...QUEUE.pageRequests[0], status }]);
+			await (await openMenu(screen)).click();
+			await expect.element(screen.getByText(warning)).toBeVisible();
+		}
+	);
 	it('отмена закрывает окно без запроса', async () => {
 		const fetchMock = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);
@@ -55,7 +82,12 @@ describe('создание новой очереди на странице', () 
 	});
 	it('блокирует пункт во время запроса и обновляет данные после успеха', async () => {
 		let resolve!: (response: Response) => void;
-		const fetchMock = vi.fn(() => new Promise<Response>((done) => { resolve = done; }));
+		const fetchMock = vi.fn(
+			() =>
+				new Promise<Response>((done) => {
+					resolve = done;
+				})
+		);
 		vi.stubGlobal('fetch', fetchMock);
 		const screen = renderPage(QUEUE.pageRequests);
 		await (await openMenu(screen)).click();

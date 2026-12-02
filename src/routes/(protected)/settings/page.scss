@@ -1,0 +1,71 @@
+@use '/src/lib/styles/index' as *;
+
+.settings {
+	padding: 20px 0 40px;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+
+	&__section {
+		margin-top: 8px;
+		padding: 16px 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+
+		border-top: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__row {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	&__label {
+		@include text-16;
+
+		margin-bottom: 2px;
+
+		color: $COLOR_GRAY_2;
+	}
+
+	&__email {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	&__verification-mark {
+		width: 20px;
+		height: 20px;
+
+		&_green {
+			color: $COLOR_GREEN_1;
+		}
+
+		&_red {
+			color: $COLOR_RED_1;
+		}
+	}
+
+	&__verification-message {
+		@include text-14;
+
+		margin-top: 8px;
+
+		color: $COLOR_GRAY_2;
+	}
+
+	&__back {
+		margin-top: auto;
+	}
+}
+
+:global {
+	.settings {
+		&__verification-button {
+			margin-top: 16px;
+		}
+	}
+}

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { Check, Copy, Tags, Volleyball } from '@lucide/svelte';
+	import type { TRequest } from '@server/db/types';
 
 	import { Button } from '@atoms';
-	import type { TRequest } from '@server/db/types';
+
 	import { copyToClipboard } from '../../../utils';
 
 	type Props = {
