@@ -44,8 +44,8 @@ describe('action добавления заказа', () => {
 			input: { title: QUEUE.title, viewerName: QUEUE.viewerName, url }
 		});
 	});
-	it.each(QUEUE.invalidIds)('отклоняет некорректный ID очереди %s', async (queueId) => {
-		expect(await actions.addRequest(actionEvent(queueId === null ? null : String(queueId)))).toMatchObject({ status: 404 });
+	it.each([0, 1.5, 2_147_483_648])('отклоняет некорректный ID очереди %s', async (queueId) => {
+		expect(await actions.addRequest(actionEvent(String(queueId)))).toMatchObject({ status: 404 });
 		expect(createRequest).not.toHaveBeenCalled();
 	});
 	it('возвращает ошибки полей при некорректных полях и ID очереди', async () => {

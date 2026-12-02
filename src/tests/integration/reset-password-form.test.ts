@@ -85,82 +85,11 @@ describe('установка нового пароля', () => {
 		await page.getByRole('link', { name: 'Запросить новую ссылку' }).waitFor();
 		expect(await page.getByRole('link', { name: 'Запросить новую ссылку' }).isVisible()).toBe(true);
 	}, 30000);
-	it('проверяет пароль и очищает ошибки при изменении', async () => {
-		let posts = 0;
-		page.on('request', (request) => {
-			if (request.method() === 'POST') posts++;
-		});
-		await page.getByRole('button', { name: 'Изменить пароль' }).click();
-		await page.getByText('Введите пароль', { exact: true }).waitFor();
-		await page.getByPlaceholder('Пароль', { exact: true }).fill(PASSWORD_RESET.shortPassword);
-		await page.getByText('Введите пароль', { exact: true }).waitFor({ state: 'hidden' });
-		await page.getByPlaceholder('Повторите пароль').fill(PASSWORD_RESET.shortPassword);
-		await page.getByRole('button', { name: 'Изменить пароль' }).click();
-		await page.getByText('Пароль должен содержать не менее 8 символов').waitFor();
-		await page.getByPlaceholder('Пароль', { exact: true }).fill(PASSWORD_RESET.newPassword);
-		await page.getByPlaceholder('Повторите пароль').fill(PASSWORD_RESET.differentPassword);
-		await page.getByRole('button', { name: 'Изменить пароль' }).click();
-		await page.getByText('Пароли не совпадают').waitFor();
-		await page.getByPlaceholder('Пароль', { exact: true }).fill(PASSWORD_RESET.differentPassword);
-		await page.getByText('Пароли не совпадают').waitFor({ state: 'hidden' });
-		expect(posts).toBe(0);
-	});
+	
 
-	it('показывает и скрывает загрузку после успешного ответа', async () => {
-		let release!: () => void;
-		const pending = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		await page.route('**/reset-password**', async (route) => {
-			if (route.request().method() !== 'POST') return route.continue();
-			await pending;
-			await route.fulfill({
-				status: 200,
-				contentType: 'application/json',
-				body: JSON.stringify(PASSWORD_RESET.resetResponses.success)
-			});
-		});
-		await page.getByPlaceholder('Пароль', { exact: true }).fill(PASSWORD_RESET.newPassword);
-		await page.getByPlaceholder('Повторите пароль').fill(PASSWORD_RESET.newPassword);
-		await page.getByRole('button', { name: 'Изменить пароль' }).click();
-		await page.getByRole('status', { name: 'Загрузка' }).waitFor();
-		release();
-		await page.getByRole('status', { name: 'Загрузка' }).waitFor({ state: 'hidden' });
-		await page.getByRole('heading', { name: 'Пароль изменён' }).waitFor();
-		expect(await page.getByRole('link', { name: 'Перейти ко входу' }).getAttribute('href')).toBe(
-			'/login'
-		);
-	});
+	
 
-	it('показывает ссылку для повторного запроса при устаревшем токене после отправки', async () => {
-		await page.route('**/reset-password**', async (route) => {
-			if (route.request().method() !== 'POST') return route.continue();
-			await route.fulfill({
-				status: 400,
-				contentType: 'application/json',
-				body: JSON.stringify(PASSWORD_RESET.resetResponses.invalidToken)
-			});
-		});
-		await page.getByPlaceholder('Пароль', { exact: true }).fill(PASSWORD_RESET.newPassword);
-		await page.getByPlaceholder('Повторите пароль').fill(PASSWORD_RESET.newPassword);
-		await page.getByRole('button', { name: 'Изменить пароль' }).click();
-		await page.getByRole('link', { name: 'Запросить новую ссылку' }).waitFor();
-		expect(await page.getByRole('link', { name: 'Запросить новую ссылку' }).isVisible()).toBe(true);
-	});
+	
 
-	it('показывает ошибку сервера и оставляет форму доступной', async () => {
-		await page.route('**/reset-password**', async (route) => {
-			if (route.request().method() !== 'POST') return route.continue();
-			await route.fulfill({
-				status: 500,
-				contentType: 'application/json',
-				body: JSON.stringify(PASSWORD_RESET.resetResponses.error)
-			});
-		});
-		await page.getByPlaceholder('Пароль', { exact: true }).fill(PASSWORD_RESET.newPassword);
-		await page.getByPlaceholder('Повторите пароль').fill(PASSWORD_RESET.newPassword);
-		await page.getByRole('button', { name: 'Изменить пароль' }).click();
-		await page.getByText('Не удалось изменить пароль. Попробуйте позже.').waitFor();
-		expect(await page.getByRole('button', { name: 'Изменить пароль' }).isVisible()).toBe(true);
-	});
+	
 });

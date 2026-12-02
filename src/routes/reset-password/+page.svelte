@@ -1,11 +1,13 @@
 <script lang="ts">
-	import { enhance, type SubmitFunction } from '$app/forms';
-	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import { slide } from 'svelte/transition';
 	import { z } from 'zod';
 
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+
 	import { Button, Input, Loader, Logo } from '@atoms';
+
 	import { resetPasswordSchema } from '../../lib/utils/auth/validation';
 	import type { ActionData, PageProps } from './$types';
 

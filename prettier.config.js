@@ -4,9 +4,27 @@ const config = {
 	singleQuote: true,
 	trailingComma: 'none',
 	printWidth: 100,
-	plugins: ['prettier-plugin-svelte'],
+	plugins: [
+		"@ianvs/prettier-plugin-sort-imports",
+		'prettier-plugin-svelte'
+	],
 	overrides: [{ files: '*.svelte', options: { parser: 'svelte' } }],
 	objectWrap: "collapse",
+	importOrder: [
+		"<BUILTIN_MODULES>",
+		"<THIRD_PARTY_MODULES>",
+		"",
+		"^\\$(app|lib|env|service-worker)(/|$)",
+		"",
+		"^.*\\.(css|scss|sass|less)$",
+		"",
+		"^@(atoms|molecules|organisms)(/|$)",
+		"",
+		"^[.]"
+	],
+	importOrderSafeSideEffects: [
+		"^.*\\.(css|scss|sass|less)$"
+	]
 };
 
 export default config;
