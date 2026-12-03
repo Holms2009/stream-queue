@@ -39,6 +39,12 @@
 			],
 			"@db/*": [
 				"./src/lib/server/db/*"
+			],
+			"@utils": [
+				"./src/lib/utils"
+			],
+			"@utils/*": [
+				"./src/lib/utils/*"
 			]
 		},
 		"types": [

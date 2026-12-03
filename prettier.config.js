@@ -18,7 +18,7 @@ const config = {
 		"",
 		"^.*\\.(css|scss|sass|less)$",
 		"",
-		"^@(atoms|molecules|organisms)(/|$)",
+		"^@(atoms|molecules|organisms|db|server|utils)(/|$)",
 		"",
 		"^[.]"
 	],

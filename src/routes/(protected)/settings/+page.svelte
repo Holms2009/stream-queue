@@ -1,17 +1,23 @@
 <script lang="ts">
 	import { CircleCheck, CircleX } from '@lucide/svelte';
+	import { z } from 'zod';
 
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
-	import { Button } from '@atoms';
+	import { Button, Input } from '@atoms';
+	import { changePassword, resendEmailVerification } from '@utils/auth/api';
+	import { changePasswordSchema } from '@utils/auth/validation';
 
-	import { resendEmailVerification } from '../../../lib/utils/auth/api';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let sendingEmail = $state(false);
 	let emailMessage = $state('');
+	let passwordValues = $state({ currentPassword: '', password: '', confirmPassword: '' });
+	let passwordErrors = $state<Partial<Record<keyof typeof passwordValues, string[]>>>({});
+	let passwordMessage = $state('');
+	let passwordPending = $state(false);
 
 	async function handleSendVerification() {
 		if (sendingEmail) return;
@@ -33,6 +39,51 @@
 			emailMessage = 'Не удалось отправить письмо. Попробуйте ещё раз.';
 		} finally {
 			sendingEmail = false;
+		}
+	}
+
+	function clearPasswordError(event: Event & { currentTarget: HTMLInputElement }) {
+		const name = event.currentTarget.name as keyof typeof passwordValues;
+
+		delete passwordErrors[name];
+
+		if (name === 'password') delete passwordErrors.confirmPassword;
+
+		passwordMessage = '';
+	}
+
+	async function handleChangePassword(event: SubmitEvent) {
+		event.preventDefault();
+		if (passwordPending) return;
+
+		passwordErrors = {};
+		passwordMessage = '';
+
+		const parsed = changePasswordSchema.safeParse(passwordValues);
+
+		if (!parsed.success) {
+			passwordErrors = z.flattenError(parsed.error).fieldErrors;
+			return;
+		}
+
+		passwordPending = true;
+
+		try {
+			const result = await changePassword(parsed.data);
+
+			if (!result.success) {
+				passwordErrors = result.errors;
+				passwordMessage = result.message ?? '';
+				return;
+			}
+
+			passwordValues = { currentPassword: '', password: '', confirmPassword: '' };
+			passwordMessage = 'Пароль изменён';
+		} catch (error) {
+			console.error('Не удалось изменить пароль:', error);
+			passwordMessage = 'Не удалось изменить пароль. Попробуйте ещё раз.';
+		} finally {
+			passwordPending = false;
 		}
 	}
 </script>
@@ -64,19 +115,57 @@
 					{/if}
 				</div>
 			</div>
-		</div>
-		{#if !data.emailVerified}
-			<Button
-				class="settings__verification-button"
-				disabled={sendingEmail}
-				onclick={handleSendVerification}
-			>
-				Подтвердить почту
-			</Button>
-			{#if emailMessage}
-				<p class="settings__verification-message">{emailMessage}</p>
+
+			{#if !data.emailVerified}
+				<Button
+					class="settings__verification-button"
+					disabled={sendingEmail}
+					onclick={handleSendVerification}
+				>
+					Подтвердить почту
+				</Button>
+				{#if emailMessage}
+					<p class="settings__message">{emailMessage}</p>
+				{/if}
 			{/if}
-		{/if}
+		</div>
+
+		<div class="settings__row">
+			<span class="settings__label">Смена пароля</span>
+			<form class="settings__password-form" onsubmit={handleChangePassword} novalidate>
+				<Input
+					class="settings__password-input"
+					name="currentPassword"
+					type="password"
+					placeholder="Текущий пароль"
+					error={passwordErrors.currentPassword?.[0]}
+					oninput={clearPasswordError}
+					bind:value={passwordValues.currentPassword}
+				/>
+				<Input
+					class="settings__password-input"
+					name="password"
+					type="password"
+					placeholder="Новый пароль"
+					error={passwordErrors.password?.[0]}
+					oninput={clearPasswordError}
+					bind:value={passwordValues.password}
+				/>
+				<Input
+					class="settings__password-input"
+					name="confirmPassword"
+					type="password"
+					placeholder="Повторите пароль"
+					error={passwordErrors.confirmPassword?.[0]}
+					oninput={clearPasswordError}
+					bind:value={passwordValues.confirmPassword}
+				/>
+				<Button class="settings__change-password-button" type="submit" disabled={passwordPending}>
+					Изменить пароль
+				</Button>
+				{#if passwordMessage}<p class="settings__message">{passwordMessage}</p>{/if}
+			</form>
+		</div>
 	</div>
 	<a class="settings__back" href={resolve('/(protected)')}>Назад</a>
 </section>

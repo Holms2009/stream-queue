@@ -1,6 +1,7 @@
 <script lang="ts">
 	import favicon from '@assets/svg/logo.svg';
 
+	import { onNavigate } from '$app/navigation';
 	import { asset } from '$app/paths';
 	import { page } from '$app/state';
 
@@ -9,6 +10,17 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	onNavigate((navigation) => {
+		if (!document.startViewTransition) return;
+
+		return new Promise<void>((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
 </script>
 
 <svelte:head>

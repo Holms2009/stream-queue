@@ -11,3 +11,28 @@ export async function resendEmailVerification(): Promise<{ status: 'sent' | 'alr
 
 	return { status };
 }
+import type { ChangePasswordData } from './validation';
+
+
+export async function changePassword(data: ChangePasswordData): Promise<
+	| { success: true }
+	| { success: false; errors: Partial<Record<keyof ChangePasswordData, string[]>>; message?: string }
+> {
+	const response = await fetch('/api/password', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(data)
+	});
+
+	if (response.status === 400) {
+		const result = await response.json();
+		if (result.error === 'Неверный текущий пароль.') {
+			return { success: false, errors: { currentPassword: [result.error] } };
+		}
+		return { success: false, errors: result.errors?.fieldErrors ?? {}, message: result.error };
+	}
+
+	if (!response.ok || response.redirected) throw new Error('Не удалось изменить пароль');
+
+	return { success: true };
+}
