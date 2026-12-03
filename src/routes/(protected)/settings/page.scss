@@ -11,7 +11,7 @@
 		padding: 16px 0;
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		gap: 16px;
 
 		border-top: 1px solid $COLOR_GRAY_1;
 	}
@@ -19,13 +19,12 @@
 	&__row {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
 	}
 
 	&__label {
 		@include text-16;
 
-		margin-bottom: 2px;
+		margin-bottom: 8px;
 
 		color: $COLOR_GRAY_2;
 	}
@@ -49,12 +48,18 @@
 		}
 	}
 
-	&__verification-message {
+	&__message {
 		@include text-14;
 
 		margin-top: 8px;
 
 		color: $COLOR_GRAY_2;
+	}
+
+	&__password-form {
+		width: min(100%, 400px);
+		display: flex;
+		flex-direction: column;
 	}
 
 	&__back {
@@ -64,8 +69,13 @@
 
 :global {
 	.settings {
-		&__verification-button {
+		&__verification-button,
+		&__change-password-button {
 			margin-top: 16px;
+		}
+
+		&__password-input:not(:first-of-type) {
+			margin-top: 8px;
 		}
 	}
 }

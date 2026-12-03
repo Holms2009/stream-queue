@@ -51,3 +51,9 @@ export const loginSchema = z.object({
 });
 
 export type LoginData = z.output<typeof loginSchema>;
+
+export const changePasswordSchema = resetPasswordSchema.safeExtend({
+	currentPassword: loginSchema.shape.password
+});
+
+export type ChangePasswordData = z.output<typeof changePasswordSchema>;

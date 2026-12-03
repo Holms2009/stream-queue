@@ -1,11 +1,16 @@
 import { hash, verify } from '@node-rs/argon2';
+import { sendResetPasswordLink } from '@server/email/actions/auth';
 
 import { withTransaction } from '@db';
 import { consumePasswordResetToken, getPasswordResetToken } from '@db/actions/passwordReset';
 import { deleteUserSessions } from '@db/actions/session';
 import { getUserByEmail, getUserByID, updateUser } from '@db/actions/user';
-import { sendResetPasswordLink } from '@server/email/actions/auth';
-import type { PasswordResetRequestData, ResetPasswordData } from '../../utils/auth/validation';
+
+import type {
+	ChangePasswordData,
+	PasswordResetRequestData,
+	ResetPasswordData
+} from '../../utils/auth/validation';
 import { createPasswordResetToken, hashToken } from './tokens';
 
 export async function hashPassword(password: string): Promise<string> {
@@ -14,6 +19,18 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPasswordHash(hash: string, password: string): Promise<boolean> {
 	return await verify(hash, password);
+}
+
+export async function changePassword(userId: number, sessionId: string, data: ChangePasswordData) {
+	return await withTransaction(async (transaction) => {
+		const user = await getUserByID(userId, transaction, true);
+		if (!user || !(await verifyPasswordHash(user.passwordHash, data.currentPassword))) return false;
+
+		const passwordHash = await hashPassword(data.password);
+		await updateUser(userId, { passwordHash }, transaction);
+		await deleteUserSessions({ userId, transaction, exceptions: [sessionId] });
+		return true;
+	});
 }
 
 export async function requestPasswordReset({ email }: PasswordResetRequestData, origin: string) {
@@ -56,7 +73,7 @@ export async function resetPasswordByTokenHash(tokenHash: string, passwordHash: 
 		if (!consumedToken) return false;
 
 		await updateUser(user.id, { passwordHash }, transaction);
-		await deleteUserSessions(user.id, transaction);
+		await deleteUserSessions({ userId: user.id, transaction });
 
 		return true;
 	});
