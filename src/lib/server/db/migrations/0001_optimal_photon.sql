@@ -1,0 +1,1 @@
+ALTER TABLE "requests" ADD COLUMN "isUrgent" boolean DEFAULT false NOT NULL;

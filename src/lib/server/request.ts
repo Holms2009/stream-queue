@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { getQueue, getQueueRequests } from '@db/actions/queue';
 import {
 	getActiveRequest,
 	getLastRequestPosition,
@@ -8,14 +9,35 @@ import {
 	updateRequest,
 	withRequestTransaction
 } from '@db/actions/request';
-import { getQueue, getQueueRequests } from '@db/actions/queue';
 import type { requestsTable } from '@db/schema';
-import type { CreateRequestData } from '../utils/request/validation';
+
 import type { AppErrors } from '../utils/errors';
+import { moveRequest as reorderRequests, sameRequestGroup } from '../utils/request';
+import type { CreateRequestData, updateRequestStatusesSchema } from '../utils/request/validation';
 import { createRequestSchema, requestPositionSchema } from '../utils/request/validation';
-import { moveRequest as reorderRequests } from '../utils/request';
 
 export type RequestStatus = typeof requestsTable.$inferSelect.status;
+
+export async function updateRequestStatuses(
+	userId: number,
+	queueId: number,
+	changes: z.output<typeof updateRequestStatusesSchema>['changes']
+) {
+	return await withRequestTransaction(async (transaction) => {
+		const queue = await getQueue(userId, queueId, transaction, true);
+		if (!queue) return false;
+		for (const change of changes) {
+			if (!(await getRequest(change.requestId, queue.id, transaction))) return false;
+		}
+		for (const change of changes) {
+			await updateRequest(change.requestId, {
+				status: change.status,
+				position: change.position ?? null
+			}, transaction);
+		}
+		return true;
+	});
+}
 
 export async function moveRequest(
 	userId: number,
@@ -35,12 +57,12 @@ export async function moveRequest(
 			return false;
 		}
 
-		if (position > requests.filter((request) => request.status === selected.status).length) {
+		if (position > requests.filter((request) => sameRequestGroup(request, selected)).length) {
 			return false;
 		}
 
 		for (const request of reorderRequests(requests, requestId, position)) {
-			if (request.status === selected.status) {
+			if (sameRequestGroup(request, selected)) {
 				await updateRequest(request.id, { position: request.position }, transaction);
 			}
 		}
@@ -122,7 +144,9 @@ async function addRequest(userId: number, queueId: number, data: CreateRequestDa
 
 		if (!queue) return false;
 
-		const position = ((await getLastRequestPosition(queue.id, 'waiting', transaction)) ?? 0) + 1;
+		const position =
+			((await getLastRequestPosition(queue.id, 'waiting', transaction, data.isUrgent ?? false)) ??
+				0) + 1;
 
 		await insertRequest(
 			{
@@ -130,11 +154,39 @@ async function addRequest(userId: number, queueId: number, data: CreateRequestDa
 				title: data.title,
 				url: data.url,
 				viewerName: data.viewerName,
+				isUrgent: data.isUrgent,
 				status: 'waiting',
 				position
 			},
 			transaction
 		);
+
+		return true;
+	});
+}
+
+export async function changeRequestUrgency(
+	userId: number,
+	queueId: number,
+	requestId: number,
+	isUrgent: boolean
+) {
+	return await withRequestTransaction(async (transaction) => {
+		const queue = await getQueue(userId, queueId, transaction, true);
+
+		if (!queue) return false;
+
+		const selected = await getRequest(requestId, queue.id, transaction);
+
+		if (!selected) return false;
+		if (selected.isUrgent === isUrgent) return true;
+
+		const position =
+			selected.status === 'waiting'
+				? ((await getLastRequestPosition(queue.id, 'waiting', transaction, isUrgent)) ?? 0) + 1
+				: selected.position;
+
+		await updateRequest(selected.id, { isUrgent, position }, transaction);
 
 		return true;
 	});

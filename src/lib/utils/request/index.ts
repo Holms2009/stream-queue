@@ -3,21 +3,76 @@ import type { TRequest } from '@db/types';
 export type QueueGroup = 'waiting' | 'deferred';
 
 type PositionedRequest = { position: number | null };
-type QueueRequest = PositionedRequest & { id: number; status: string };
+type QueueRequest = PositionedRequest & { id: number; status: string; isUrgent?: boolean };
+
+export type StatusChange = {
+	requestId: number;
+	status: TRequest['status'];
+	position: number | null;
+};
+export type RequestMove = { requestId: number; position: number };
+export type UrgencyChange = { requestId: number; isUrgent: boolean; position: number | null };
+
+export function applyStatusChanges(requests: TRequest[], pending: StatusChange[][]): TRequest[] {
+	return pending.reduce(
+		(items, changes) => items.map((request) => {
+			const change = changes.find((item) => item.requestId === request.id);
+			return change ? { ...request, status: change.status, position: change.position } : request;
+		}),
+		requests
+	);
+}
+
+export function getActiveRequest(requests: TRequest[]): TRequest | undefined {
+	return requests.find((request) => request.status === 'active');
+}
+
+export function getDisplayedQueueRequests(
+	requests: TRequest[],
+	urgency: UrgencyChange | null,
+	moves: RequestMove[]
+): TRequest[] {
+	const items = requests.map((request) =>
+		request.id === urgency?.requestId ? { ...request, ...urgency } : request
+	);
+	return moves.reduce(
+		(result, move) => moveRequest(result, move.requestId, move.position),
+		sortQueueRequests(items)
+	);
+}
+
+export function hasUnfinishedQueueRequests(requests: TRequest[]): boolean {
+	return requests.some(({ status }) => status === 'waiting' || status === 'deferred' || status === 'active');
+}
+
+export function sameRequestGroup(a: QueueRequest, b: QueueRequest): boolean {
+	return (
+		a.status === b.status && (a.status !== 'waiting' || Boolean(a.isUrgent) === Boolean(b.isUrgent))
+	);
+}
 
 export function sortQueueRequests<T extends QueueRequest>(requests: T[]): T[] {
 	return requests
 		.filter((request) => request.status === 'waiting' || request.status === 'deferred')
 		.toSorted((a, b) => {
 			if (a.status !== b.status) return a.status === 'waiting' ? -1 : 1;
+			if (a.status === 'waiting' && Boolean(a.isUrgent) !== Boolean(b.isUrgent))
+				return a.isUrgent ? -1 : 1;
 			if (a.position === null && b.position !== null) return 1;
 			if (a.position !== null && b.position === null) return -1;
+
 			return (a.position ?? 0) - (b.position ?? 0) || a.id - b.id;
 		});
 }
 
-export function getNextRequestPosition(requests: QueueRequest[], type: QueueGroup): number {
-	const arr = requests.filter((request) => request.status === type);
+export function getNextRequestPosition(
+	requests: QueueRequest[],
+	type: QueueGroup,
+	isUrgent = false
+): number {
+	const arr = requests.filter((request) =>
+		sameRequestGroup(request, { id: 0, position: null, status: type, isUrgent })
+	);
 
 	return Math.max(0, ...arr.map((request) => request.position ?? 0)) + 1;
 }
@@ -32,7 +87,7 @@ export function moveRequest<T extends QueueRequest>(
 
 	if (!request) return ordered;
 
-	const group = ordered.filter((item) => item.status === request.status);
+	const group = ordered.filter((item) => sameRequestGroup(item, request));
 	const index = group.findIndex((item) => item.id === requestId);
 
 	group.splice(index, 1);
@@ -40,9 +95,10 @@ export function moveRequest<T extends QueueRequest>(
 
 	const moved = group.map((item, itemIndex) => ({ ...item, position: itemIndex + 1 }));
 
-	return request.status === 'waiting'
-		? [...moved, ...ordered.filter((item) => item.status === 'deferred')]
-		: [...ordered.filter((item) => item.status === 'waiting'), ...moved];
+	return sortQueueRequests([
+		...ordered.filter((item) => !sameRequestGroup(item, request)),
+		...moved
+	]);
 }
 
 export function countQueueRequests(requests: { status: string }[]): Record<QueueGroup, number> {

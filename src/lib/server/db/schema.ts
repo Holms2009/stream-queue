@@ -84,6 +84,7 @@ export const requestsTable = pgTable(
 		url: text(),
 		viewerName: text().notNull(),
 		description: text(),
+		isUrgent: boolean().default(false).notNull(),
 		status: text()
 			.$type<'waiting' | 'active' | 'deferred' | 'completed' | 'deleted'>()
 			.notNull(),

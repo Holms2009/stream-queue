@@ -14,19 +14,26 @@
 		RequestSwitchModal
 	} from '@molecules';
 	import { RequestAddForm, RequestsList, UserMenu } from '@organisms';
+	import type { RequestStatus } from '@server/request';
 
 	import { getVerbForm } from '../../lib/utils';
 	import {
+		applyStatusChanges,
 		countQueueRequests,
+		getActiveRequest,
+		getDisplayedQueueRequests,
 		getNextRequestPosition,
-		moveRequest,
-		sortQueueRequests,
-		type DragRequest
+		hasUnfinishedQueueRequests,
+		sameRequestGroup,
+		type DragRequest,
+		type RequestMove,
+		type StatusChange,
+		type UrgencyChange
 	} from '../../lib/utils/request';
 	import {
-		activateRequest,
-		changeRequestStatus,
-		moveRequest as saveRequestMove
+		changeRequestUrgency,
+		moveRequest as saveRequestMove,
+		updateRequestStatuses
 	} from '../../lib/utils/request/api';
 	import type { PageProps } from './$types';
 
@@ -46,31 +53,26 @@
 		}
 	}
 
-	let activeRequest = $derived(data.requests.find((request) => request.status === 'active'));
-	type RequestMove = { requestId: number; position: number };
+	let pendingStatuses = $state<StatusChange[][]>([]);
+	let savingStatuses = false;
+	let optimisticRequests = $derived(applyStatusChanges(data.requests, pendingStatuses));
+	let activeRequest = $derived(getActiveRequest(optimisticRequests));
 	let pendingMoves = $state<RequestMove[]>([]);
+	let pendingUrgency = $state<UrgencyChange | null>(null);
 	let savingMoves = $state(false);
 	let queueRequests = $derived(
-		pendingMoves.reduce(
-			(requests, move) => moveRequest(requests, move.requestId, move.position),
-			sortQueueRequests(data.requests)
-		)
+		getDisplayedQueueRequests(optimisticRequests, pendingUrgency, pendingMoves)
 	);
 	let dragPreview = $state<DragRequest[] | null>(null);
 	let displayedRequests: DragRequest[] = $derived(dragPreview ?? queueRequests);
 
 	let counters = $derived(countQueueRequests(queueRequests));
-	let activationPending = $state(false);
 	let switchModalOpen = $state(false);
 	let pendingConfirmation = $state<(() => void) | null>(null);
 	let selectedRequestId = $state<number | null>(null);
 	let createQueueModalOpen = $state(false);
 	let creatingQueue = $state(false);
-	let hasUnfinishedRequests = $derived(
-		data.requests.some(
-			({ status }) => status === 'waiting' || status === 'deferred' || status === 'active'
-		)
-	);
+	let hasUnfinishedRequests = $derived(hasUnfinishedQueueRequests(optimisticRequests));
 
 	function openCreateQueueModal() {
 		createQueueModalOpen = true;
@@ -78,10 +80,14 @@
 
 	async function handleCreateQueue() {
 		if (creatingQueue) return;
+
 		creatingQueue = true;
+
 		try {
 			const response = await fetch('/api/queues', { method: 'POST' });
+
 			if (!response.ok) throw await response.json();
+
 			await refreshAll();
 		} catch (error) {
 			console.error('Не удалось создать очередь:', error);
@@ -122,8 +128,16 @@
 		}
 	}
 
-	function handleMoveRequest(requestId: number, position: number) {
-		pendingMoves = [...pendingMoves, { requestId, position }];
+	function handleMoveRequest(requestId: number, position?: number) {
+		const request = queueRequests.find((item) => item.id === requestId);
+
+		if (!request) return;
+
+		const targetPosition =
+			position ?? queueRequests.filter((item) => sameRequestGroup(item, request)).length;
+
+		pendingMoves = [...pendingMoves, { requestId, position: targetPosition }];
+
 		void saveMoves();
 	}
 
@@ -131,44 +145,39 @@
 		dragPreview = items;
 	}
 
-	function handleMoveToEnd(requestId: number) {
+	async function handleChangeUrgency(requestId: number, isUrgent: boolean) {
+		if (pendingUrgency || savingMoves) return;
+
 		const request = queueRequests.find((item) => item.id === requestId);
-		if (request?.status === 'waiting' || request?.status === 'deferred') {
-			handleMoveRequest(requestId, counters[request.status]);
-		}
-	}
 
-	async function handleActivate(
-		requestId: number,
-		activeRequestStatus: 'completed' | 'deferred' = 'completed'
-	) {
-		if (activationPending || savingMoves) return;
+		if (!request || request.isUrgent === isUrgent) return;
 
-		activationPending = true;
-
+		pendingUrgency = {
+			requestId,
+			isUrgent,
+			position:
+				request.status === 'waiting'
+					? getNextRequestPosition(queueRequests, 'waiting', isUrgent)
+					: request.position
+		};
 		try {
-			await activateRequest({ queueId: data.queue.id, requestId, activeRequestStatus });
+			await changeRequestUrgency({ queueId: data.queue.id, requestId, isUrgent });
 			await refreshAll();
 		} catch (error) {
-			console.error('Не удалось включить заказ:', error);
+			console.error('Не удалось изменить срочность заказа:', error);
+
+			try {
+				await refreshAll();
+			} catch (refreshError) {
+				console.error('Не удалось обновить очередь:', refreshError);
+			}
 		} finally {
-			activationPending = false;
+			pendingUrgency = null;
 		}
 	}
 
-	function handleSelectRequest(requestId: number) {
-		if (activationPending || savingMoves) return;
-		if (!activeRequest) {
-			void handleActivate(requestId);
-			return;
-		}
-
-		selectedRequestId = requestId;
-		switchModalOpen = true;
-	}
-
-	function handleSwitchRequest(activeRequestStatus: 'completed' | 'deferred') {
-		if (selectedRequestId !== null) void handleActivate(selectedRequestId, activeRequestStatus);
+	function handleSwitchRequest(status: 'completed' | 'deferred') {
+		if (selectedRequestId !== null) switchRequest(selectedRequestId, status);
 
 		selectedRequestId = null;
 	}
@@ -176,32 +185,82 @@
 	function handleTakeNext() {
 		const request = queueRequests[0];
 
-		if (request) void handleActivate(request.id);
+		if (request) switchRequest(request.id, 'completed');
 	}
 
-	async function handleChangeRequestStatus(
-		requestId: number,
-		status: 'completed' | 'deferred' | 'waiting' | 'deleted',
-		position: number | null = null
-	) {
-		if (activationPending || savingMoves) return;
+	async function saveStatuses() {
+		if (savingStatuses) return;
 
-		activationPending = true;
+		let saved = 0;
+		savingStatuses = true;
 
 		try {
-			await changeRequestStatus({ queueId: data.queue.id, requestId, status, position });
+			while (saved < pendingStatuses.length) {
+				await updateRequestStatuses({ queueId: data.queue.id, changes: pendingStatuses[saved] });
+				saved++;
+			}
+
 			await refreshAll();
+
+			pendingStatuses = pendingStatuses.slice(saved);
 		} catch (error) {
 			console.error('Не удалось изменить статус заказа:', error);
+			pendingStatuses = [];
+
+			try {
+				await refreshAll();
+			} catch (refreshError) {
+				console.error('Не удалось обновить очередь:', refreshError);
+			}
 		} finally {
-			activationPending = false;
+			savingStatuses = false;
+
+			if (pendingStatuses.length) void saveStatuses();
 		}
 	}
 
-	function requestConfirmation(
-		requestId: number,
-		status: 'completed' | 'deferred' | 'waiting' | 'deleted'
-	) {
+	function enqueueStatuses(changes: StatusChange[]) {
+		pendingStatuses = [...pendingStatuses, changes];
+		void saveStatuses();
+	}
+
+	function switchRequest(requestId: number, status: 'completed' | 'deferred') {
+		const changes: StatusChange[] = [];
+
+		if (activeRequest) {
+			changes.push({
+				requestId: activeRequest.id,
+				status,
+				position: status === 'deferred' ? getNextRequestPosition(queueRequests, 'deferred') : null
+			});
+		}
+
+		changes.push({ requestId, status: 'active', position: null });
+		enqueueStatuses(changes);
+	}
+
+	function handleChangeRequestStatus(requestId: number, status: RequestStatus) {
+		if (status === 'active') {
+			if (activeRequest) {
+				selectedRequestId = requestId;
+				switchModalOpen = true;
+			} else {
+				switchRequest(requestId, 'completed');
+			}
+
+			return;
+		}
+
+		const request = optimisticRequests.find((item) => item.id === requestId);
+		const position =
+			status === 'waiting' || status === 'deferred'
+				? getNextRequestPosition(queueRequests, status, request?.isUrgent)
+				: null;
+
+		enqueueStatuses([{ requestId, status, position }]);
+	}
+
+	function requestConfirmation(requestId: number, status: Exclude<RequestStatus, 'active'>) {
 		pendingConfirmation = () => {
 			void handleChangeRequestStatus(requestId, status);
 			pendingConfirmation = null;
@@ -219,14 +278,6 @@
 			void handleChangeRequestStatus(activeRequest.id, 'completed');
 		}
 	}
-
-	function handleQueueStatusChange(requestId: number, status: 'waiting' | 'deferred') {
-		void handleChangeRequestStatus(
-			requestId,
-			status,
-			getNextRequestPosition(queueRequests, status)
-		);
-	}
 </script>
 
 <svelte:head>
@@ -239,7 +290,10 @@
 	<UserMenu
 		class="main__user-menu"
 		user={data.user}
-		createQueueDisabled={!data.requests.length || creatingQueue || activationPending || savingMoves}
+		createQueueDisabled={!data.requests.length ||
+			creatingQueue ||
+			savingMoves ||
+			pendingUrgency !== null}
 		onCreateQueue={openCreateQueueModal}
 		onLogout={handleLogout}
 	/>
@@ -255,20 +309,15 @@
 						class="main__active-request"
 						data={activeRequest}
 						canTakeNext={queueRequests.length > 0}
-						disabled={activationPending || savingMoves}
+						disabled={savingMoves || pendingUrgency !== null}
 						onNext={handleCompleteAndTakeNext}
-						onDefer={() =>
-							handleChangeRequestStatus(
-								activeRequest.id,
-								'deferred',
-								getNextRequestPosition(queueRequests, 'deferred')
-							)}
+						onDefer={() => handleChangeRequestStatus(activeRequest.id, 'deferred')}
 						onComplete={() => handleChangeRequestStatus(activeRequest.id, 'completed')}
 					/>
 				{:else}
 					<EmptyRequestCard
 						canTakeRequest={queueRequests.length > 0}
-						disabled={activationPending || savingMoves}
+						disabled={savingMoves || pendingUrgency !== null}
 						onButtonClick={handleTakeNext}
 					/>
 				{/if}
@@ -297,14 +346,13 @@
 	<RequestsList
 		requests={queueRequests}
 		items={displayedRequests}
-		disabled={activationPending || savingMoves}
-		dragDisabled={activationPending}
+		disabled={savingMoves || pendingUrgency !== null}
+		dragDisabled={pendingUrgency !== null}
 		onPreviewChange={handlePreviewChange}
 		onMove={handleMoveRequest}
-		onActivate={handleSelectRequest}
 		onRemove={handleRemoveRequest}
-		onMoveToEnd={handleMoveToEnd}
-		onChangeStatus={handleQueueStatusChange}
+		onChangeStatus={handleChangeRequestStatus}
+		onChangeUrgency={handleChangeUrgency}
 	/>
 	<div class="main__border main__border_bottom"></div>
 	<RequestAddForm class="main__request-add-form" queueId={data.queue.id} />

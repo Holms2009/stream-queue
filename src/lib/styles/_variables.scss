@@ -20,6 +20,9 @@ $COLOR_RED_1_ACTIVE: oklch(from #{$COLOR_RED_1} calc(l - 0.087) c h);
 $COLOR_GREEN_1: #00a650;
 $COLOR_GREEN_1_HOVER: oklch(from #{$COLOR_GREEN_1} calc(l + 0.068) c h);
 $COLOR_GREEN_1_ACTIVE: oklch(from #{$COLOR_GREEN_1} calc(l - 0.087) c h);
+$COLOR_YELLOW_1: #f7b829;
+$COLOR_YELLOW_1_HOVER: oklch(from #{$COLOR_YELLOW_1} calc(l + 0.068) c h);
+$COLOR_YELLOW_1_ACTIVE: oklch(from #{$COLOR_YELLOW_1} calc(l - 0.087) c h);
 
 // Shadows
 $SHADOW_FLOATING:

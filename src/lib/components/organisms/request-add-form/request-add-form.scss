@@ -1,8 +1,19 @@
 @use '/src/lib/styles/index' as *;
 
 .request-add-form {
+	&__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
 	&__title {
 		@include heading-6;
+	}
+
+	&__options {
+		display: flex;
+		align-items: center;
 	}
 
 	&__inputs-wrapper {

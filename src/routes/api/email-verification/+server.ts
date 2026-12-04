@@ -1,11 +1,10 @@
 import { resendEmailVerification } from '@server/auth/email-verification';
+import { withApiRequest } from '@server/api';
 import type { RequestHandler } from './$types';
 
-export const POST: RequestHandler = async ({ locals, url }) => {
-	if (!locals.session) return Response.json({ error: 'Требуется авторизация.' }, { status: 401 });
-
+export const POST: RequestHandler = withApiRequest(async ({ url }, session) => {
 	try {
-		const result = await resendEmailVerification(locals.session.userId, url.origin);
+		const result = await resendEmailVerification(session.userId, url.origin);
 
 		if (result === 'not_found') {
 			return Response.json({ error: 'Пользователь не найден.' }, { status: 404 });
@@ -17,4 +16,4 @@ export const POST: RequestHandler = async ({ locals, url }) => {
 
 		return Response.json({ error: 'Не удалось отправить письмо.' }, { status: 500 });
 	}
-};
+});

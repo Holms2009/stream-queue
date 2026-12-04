@@ -1,10 +1,11 @@
 <script lang="ts">
-	import type { TRequest } from '@db/types';
 	import { KeyboardSensor, PointerActivationConstraints, PointerSensor } from '@dnd-kit/dom';
 	import { createDraggable, createDroppable } from '@dnd-kit/svelte';
-	import { Circle, Hourglass, ListEnd, Play, SquareChevronsUp, Trash } from '@lucide/svelte';
+	import { Circle, Flag, Hourglass, ListEnd, Play, SquareChevronsUp, Trash } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
+
+	import type { TRequest } from '@db/types';
 
 	import { getRequestStatusLabel } from '../../../utils';
 
@@ -14,9 +15,9 @@
 		data: TRequest;
 		dragDisabled?: boolean;
 		preview?: boolean;
-		onMoveToEnd: () => void;
-		onChangeStatus: (status: 'waiting' | 'deferred') => void;
-		onActivate?: () => void;
+		onMove?: (requestId: number) => void;
+		onChangeStatus?: (requestId: number, status: 'active' | 'waiting' | 'deferred') => void;
+		onChangeUrgency?: (requestId: number, isUrgent: boolean) => void;
 		disabled?: boolean;
 		onRemove?: () => void;
 	};
@@ -27,14 +28,27 @@
 		data,
 		dragDisabled = false,
 		preview = false,
-		onMoveToEnd,
+		onMove,
 		onChangeStatus,
-		onActivate = () => {},
+		onChangeUrgency,
 		disabled = false,
 		onRemove = () => {}
 	}: Props = $props();
 
 	const isPreview = untrack(() => preview);
+
+	function handleMove() {
+		onMove?.(data.id);
+	}
+
+	function handleChangeUrgency() {
+		onChangeUrgency?.(data.id, !data.isUrgent);
+	}
+
+	function handleChangeStatus(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+		const status = event.currentTarget.value as 'active' | 'waiting' | 'deferred';
+		onChangeStatus?.(data.id, status);
+	}
 	const draggable = isPreview
 		? null
 		: createDraggable({
@@ -69,7 +83,10 @@
 	class={[
 		'requests-list-item',
 		className,
-		{ 'requests-list-item_drag-source': draggable?.isDragSource }
+		{
+			'requests-list-item_drag-source': draggable?.isDragSource,
+			'requests-list-item_urgent': data.isUrgent
+		}
 	]}
 	in:fly={{ y: 10, opacity: 1 }}
 	out:fade={{ duration: 200 }}
@@ -87,13 +104,26 @@
 			<span class={['requests-list-item__status', data.status]}>
 				{getRequestStatusLabel(data.status)}
 			</span>
+			<Circle size={5} />
+			<button
+				class="requests-list-item__urgent-toggle tooltip tooltip_top"
+				type="button"
+				data-tooltip={data.isUrgent ? 'Выкл. срочность' : 'Вкл. срочность'}
+				onclick={handleChangeUrgency}
+				{disabled}
+			>
+				<Flag size="100%" />
+
+				{#if data.isUrgent}<span>Срочный</span>{/if}
+			</button>
 		</div>
 	</div>
 
 	<div class="requests-list-item__controls">
 		<button
 			class="requests-list-item__button requests-list-item__button_activate tooltip tooltip_left"
-			onclick={onActivate}
+			value="active"
+			onclick={handleChangeStatus}
 			{disabled}
 			data-tooltip="Взять"
 		>
@@ -101,7 +131,7 @@
 		</button>
 		<button
 			class="requests-list-item__button tooltip tooltip_left"
-			onclick={onMoveToEnd}
+			onclick={handleMove}
 			disabled={data.status === 'deferred' || disabled}
 			data-tooltip="В конец"
 		>
@@ -109,7 +139,8 @@
 		</button>
 		<button
 			class="requests-list-item__button tooltip tooltip_left"
-			onclick={() => onChangeStatus(data.status === 'deferred' ? 'waiting' : 'deferred')}
+			value={data.status === 'deferred' ? 'waiting' : 'deferred'}
+			onclick={handleChangeStatus}
 			{disabled}
 			data-tooltip={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
 		>

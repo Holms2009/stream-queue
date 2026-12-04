@@ -2,6 +2,8 @@
 @use 'sass:color';
 
 .requests-list-item {
+	position: relative;
+
 	padding: 8px;
 	display: flex;
 	align-items: center;
@@ -63,7 +65,8 @@
 	}
 
 	&__author,
-	&__status {
+	&__status,
+	&__urgent-toggle {
 		@include text-12;
 
 		color: $COLOR_GRAY_2;
@@ -79,6 +82,28 @@
 		&.deferred {
 			color: $COLOR_BLUE_1;
 		}
+	}
+
+	&__urgent-toggle {
+		padding: 0;
+		height: 14px;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+
+		background: none;
+		border: none;
+		border-radius: 2px;
+
+		cursor: pointer;
+
+		* {
+			flex-shrink: 0;
+		}
+	}
+
+	&_urgent &__urgent-toggle {
+		color: $COLOR_YELLOW_1;
 	}
 
 	&__controls {
