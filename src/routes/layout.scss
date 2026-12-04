@@ -18,3 +18,15 @@
 		}
 	}
 }
+
+.notifications {
+	position: fixed;
+	bottom: 24px;
+	left: 24px;
+	z-index: 100;
+
+	width: min(300px, calc(100vw - 48px));
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}

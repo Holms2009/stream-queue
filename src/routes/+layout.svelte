@@ -1,5 +1,8 @@
 <script lang="ts">
 	import favicon from '@assets/svg/logo.svg';
+	import { flip } from 'svelte/animate';
+	import { cubicIn, elasticIn, elasticOut } from 'svelte/easing';
+	import { fly } from 'svelte/transition';
 
 	import { onNavigate } from '$app/navigation';
 	import { asset } from '$app/paths';
@@ -7,9 +10,13 @@
 
 	import '../lib/styles/global.scss';
 
+	import { createNotificationStack, setNotifications } from '../lib/utils/notifications';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+	const notifications = createNotificationStack();
+
+	if (typeof window !== 'undefined') setNotifications(notifications);
 
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
@@ -38,6 +45,17 @@
 		{@render children()}
 	</div>
 </main>
+
+<aside class="notifications" aria-label="Уведомления">
+	{#each notifications.items as notification (notification.config.id)}
+		<div
+			use:notifications.actions.render={notification}
+			animate:flip={{ duration: 300 }}
+			in:fly={{ x: -10, opacity: 1, easing: elasticOut, duration: 1000 }}
+			out:fly={{ x: -10, opacity: 0, easing: cubicIn, duration: 200 }}
+		></div>
+	{/each}
+</aside>
 
 <style lang="scss">
 	@use './layout.scss';
