@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { Check, Copy, Tags, Volleyball } from '@lucide/svelte';
-	import type { TRequest } from '@server/db/types';
 
 	import { Button } from '@atoms';
+	import type { TRequest } from '@server/db/types';
 
 	import { copyToClipboard } from '../../../utils';
+	import { notifyError, notifySuccess } from '../../../utils/notifications';
 
 	type Props = {
 		data: TRequest;
@@ -29,8 +30,12 @@
 	async function copyValue(value: string) {
 		try {
 			await copyToClipboard(value);
+
+			notifySuccess('Скопировано');
 		} catch (error) {
 			console.error('Не удалось скопировать данные:', error);
+
+			notifyError('Не удалось скопировать');
 		}
 	}
 
