@@ -20,6 +20,18 @@ function getSubmittedData(fetchMock: ReturnType<typeof vi.fn>): FormData {
 describe('название YouTube в форме заказа', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
+	it('передаёт признак срочности при создании заказа', async () => {
+		const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+		vi.stubGlobal('fetch', fetchMock);
+		const screen = render(RequestAddForm, { queueId: 1 });
+		await screen.getByPlaceholder(titlePlaceholder).fill('Срочный заказ');
+		await screen.getByPlaceholder('Ник зрителя').fill('Зритель');
+		await screen.getByText('Срочный', { exact: true }).click();
+		await screen.getByRole('button', { name: 'Добавить' }).click();
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+		expect(getSubmittedData(fetchMock).get('isUrgent')).toBe('on');
+	});
+
 	it('запрашивает название по ID, но не запрашивает для текста и Shorts', async () => {
 		const fetchMock = vi.fn().mockResolvedValue(titleResponse());
 		vi.stubGlobal('fetch', fetchMock);

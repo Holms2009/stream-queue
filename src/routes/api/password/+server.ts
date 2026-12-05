@@ -1,21 +1,12 @@
 import { z } from 'zod';
 
 import { changePassword } from '@server/auth/password';
+import { withApiRequest } from '@server/api';
 
 import { changePasswordSchema } from '../../../lib/utils/auth/validation';
 import type { RequestHandler } from './$types';
 
-export const POST: RequestHandler = async ({ locals, request }) => {
-	if (!locals.session) return Response.json({ error: 'Требуется авторизация.' }, { status: 401 });
-
-	let input: unknown;
-
-	try {
-		input = await request.json();
-	} catch {
-		return Response.json({ error: 'Некорректный запрос.' }, { status: 400 });
-	}
-
+export const POST: RequestHandler = withApiRequest(async (_event, session, input) => {
 	const parsed = changePasswordSchema.safeParse(input);
 
 	if (!parsed.success) {
@@ -23,7 +14,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	}
 
 	try {
-		const changed = await changePassword(locals.session.userId, locals.session.id, parsed.data);
+		const changed = await changePassword(session.userId, session.id, parsed.data);
 
 		if (!changed) {
 			return Response.json({ error: 'Неверный текущий пароль.' }, { status: 400 });
@@ -35,4 +26,4 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 		return Response.json({ error: 'Не удалось изменить пароль.' }, { status: 500 });
 	}
-};
+}, { json: true, invalidJsonError: 'Некорректный запрос.' });

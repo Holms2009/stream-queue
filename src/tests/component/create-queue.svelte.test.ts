@@ -29,7 +29,7 @@ const warning = 'В текущей очереди остались незаве�
 
 function renderPage(requests: Request[]) {
 	return render(QueuePage, {
-		data: { user: null, queue: { id: 1, createdAt: QUEUE.newerDate }, requests },
+		data: { user: null, queue: { id: 1, createdAt: QUEUE.newerDate }, requests: requests.map((request) => ({ ...request, isUrgent: false })) },
 		params: {},
 		form: null
 	});

@@ -9,6 +9,7 @@ import { DATABASE_URL } from '$app/env/private';
 
 import { QUEUE } from '../mock/queue';
 import { REGISTRATION } from '../mock/registration';
+import { actions } from '../../routes/(protected)/+page.server';
 
 describe('добавление заказа в БД', () => {
 	let userId: number | undefined;
@@ -39,6 +40,28 @@ describe('добавление заказа в БД', () => {
 		const [queue] = await db.insert(queuesTable).values({ userId }).returning();
 		queueId = queue.id;
 	});
+	it('сохраняет признак срочности и считает заказ без него обычным', async () => {
+		async function add(isUrgent: boolean) {
+			const form = new FormData();
+			form.set('queueId', String(queueId));
+			form.set('title', QUEUE.title);
+			form.set('viewerName', QUEUE.viewerName);
+			if (isUrgent) form.set('isUrgent', 'on');
+			const event = {
+				locals: { session: { userId } },
+				request: new Request('http://localhost/', { method: 'POST', body: form })
+			} as Parameters<typeof actions.addRequest>[0];
+			return await actions.addRequest(event);
+		}
+		expect(await add(false)).toEqual({ status: 'success' });
+		expect(await add(true)).toEqual({ status: 'success' });
+		const rows = await db
+			.select()
+			.from(requestsTable)
+			.where(eq(requestsTable.queueId, queueId))
+			.orderBy(asc(requestsTable.id));
+		expect(rows.map((row) => row.isUrgent)).toEqual([false, true]);
+	});
 	afterEach(async () => {
 		if (userId !== undefined) await db.delete(usersTable).where(eq(usersTable.id, userId));
 		if (otherUserId !== undefined)
@@ -65,6 +88,14 @@ describe('добавление заказа в БД', () => {
 		expect(
 			await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId))
 		).toHaveLength(0);
+	});
+	it('добавляет срочный заказ в конец его группы', async () => {
+		const input = { title: QUEUE.title, viewerName: QUEUE.viewerName };
+		await createRequest({ userId: userId!, queueId, input });
+		await createRequest({ userId: userId!, queueId, input: { ...input, isUrgent: true } });
+		await createRequest({ userId: userId!, queueId, input: { ...input, isUrgent: true } });
+		const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId)).orderBy(asc(requestsTable.id));
+		expect(rows.map(({ isUrgent, position }) => [isUrgent, position])).toEqual([[false, 1], [true, 1], [true, 2]]);
 	});
 	it('добавляет в конец ожидающих независимо от позиций отложенных', async () => {
 		await db

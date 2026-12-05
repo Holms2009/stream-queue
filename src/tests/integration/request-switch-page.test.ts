@@ -61,16 +61,24 @@ describe('переключение заказа на главной', () => {
 	});
 	it('включает выбранный заказ без модалки, если активного нет', async () => {
 		await login();
+		const saved = page.waitForResponse((response) =>
+			response.url().endsWith('/api/requests/update-statuses') && response.request().method() === 'POST'
+		);
 		await page.locator(`[aria-label="${QUEUE.waitingTitle}"] button[data-tooltip="Взять"]`).click();
 		await page.locator('.active-request-card').getByText(QUEUE.waitingTitle).waitFor();
+		expect((await saved).ok()).toBe(true);
 		expect(await page.getByRole('dialog').count()).toBe(0);
 		const [row] = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
 		expect(row.status).toBe('active');
 	});
 	it('кнопка готово включает следующий заказ без модалки', async () => {
 		await addActive(); await login();
+		const saved = page.waitForResponse((response) =>
+			response.url().endsWith('/api/requests/update-statuses') && response.request().method() === 'POST'
+		);
 		await page.getByRole('button', { name: 'Готово, следующий' }).click();
 		await page.locator('.active-request-card').getByText(QUEUE.waitingTitle).waitFor();
+		expect((await saved).ok()).toBe(true);
 		expect(await page.getByRole('dialog').count()).toBe(0);
 		const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
 		expect(rows.find((row) => row.title === QUEUE.activeTitle)?.status).toBe('completed');

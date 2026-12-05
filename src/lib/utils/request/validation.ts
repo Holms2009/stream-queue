@@ -1,14 +1,22 @@
 import { z } from 'zod';
 
 export const requestIdSchema = z.number().int().positive().max(2_147_483_647);
-export const requestStatusSchema = z.enum(['waiting', 'active', 'deferred', 'completed', 'deleted']);
+export const requestStatusSchema = z.enum([
+	'waiting',
+	'active',
+	'deferred',
+	'completed',
+	'deleted'
+]);
 export const requestIdsSchema = z.object({ queueId: requestIdSchema, requestId: requestIdSchema });
 export const moveRequestSchema = requestIdsSchema.extend({ position: requestIdSchema });
+export const changeRequestUrgencySchema = requestIdsSchema.extend({ isUrgent: z.boolean() });
 export const activateRequestSchema = requestIdsSchema.extend({
 	activeRequestStatus: z.enum(['completed', 'deferred']).optional()
 });
 
 export const createRequestSchema = z.object({
+	isUrgent: z.boolean().optional(),
 	title: z
 		.string({ error: 'Введите название заказа' })
 		.trim()
@@ -23,5 +31,14 @@ export const createRequestSchema = z.object({
 });
 
 export const requestPositionSchema = z.number().int().positive().nullable().optional();
+
+export const updateRequestStatusesSchema = z.object({
+	queueId: requestIdSchema,
+	changes: z.array(z.object({
+		requestId: requestIdSchema,
+		status: requestStatusSchema,
+		position: requestPositionSchema
+	})).min(1)
+});
 
 export type CreateRequestData = z.output<typeof createRequestSchema>;

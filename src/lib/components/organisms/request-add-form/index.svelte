@@ -19,6 +19,7 @@
 	let fieldErrors = $state<Record<string, string[]>>({});
 	let pending = $state(false);
 	let titlePending = $state(false);
+	let isUrgentRequest = $state(false);
 	let videoTitle = $state('');
 	let videoUrl = $state('');
 	let useVideoTitle = $state(true);
@@ -97,6 +98,7 @@
 					await update({ reset: false });
 
 					values = { title: '', viewerName: '' };
+					isUrgentRequest = false;
 					titleRequest++;
 					titlePending = false;
 					videoTitle = '';
@@ -128,7 +130,12 @@
 	use:enhance={formEnhancement}
 >
 	<input type="hidden" name="queueId" value={queueId} />
-	<h5 class="request-add-form__title">Добавить заказ</h5>
+	<div class="request-add-form__header">
+		<h5 class="request-add-form__title">Новый заказ:</h5>
+		<div class="request-add-form__options">
+			<Checkbox bind:checked={isUrgentRequest} name="isUrgent" label="Срочный" />
+		</div>
+	</div>
 	<div class="request-add-form__inputs-wrapper">
 		<Input
 			class="request-add-form__title-input"

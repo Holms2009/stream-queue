@@ -1,11 +1,13 @@
-import { resolve } from '$app/paths';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 
+import { resolve } from '$app/paths';
+
 import { getLatestQueueWithRequests } from '@db/actions/queue';
 import { createRequest } from '@server/request';
-import { createRequestSchema, requestIdSchema } from '../../lib/utils/request/validation';
+
 import type { AppErrors } from '../../lib/utils/errors';
+import { createRequestSchema, requestIdSchema } from '../../lib/utils/request/validation';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -24,6 +26,8 @@ export const actions = {
 
 		const formData = await request.formData();
 		const url = formData.get('url');
+		const urgency = formData.get('isUrgent');
+		const isUrgent = urgency === null ? false : urgency === 'on' ? true : urgency;
 		const queueId = formData.get('queueId');
 		const parsedQueueId = requestIdSchema.safeParse(
 			typeof queueId === 'string' ? Number(queueId) : NaN
@@ -33,6 +37,7 @@ export const actions = {
 			const fields = createRequestSchema.safeParse({
 				title: formData.get('title'),
 				viewerName: formData.get('viewerName'),
+				...(urgency === null ? {} : { isUrgent }),
 				...(url === null ? {} : { url })
 			});
 
@@ -55,6 +60,7 @@ export const actions = {
 				input: {
 					title: formData.get('title'),
 					viewerName: formData.get('viewerName'),
+					...(urgency === null ? {} : { isUrgent }),
 					...(url === null ? {} : { url })
 				}
 			});

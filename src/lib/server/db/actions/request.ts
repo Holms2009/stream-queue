@@ -3,6 +3,7 @@ import { and, eq, max } from 'drizzle-orm';
 import { db } from '@db';
 import { requestsTable } from '@db/schema';
 import type { TDatabaseTransaction } from '@db/types';
+
 export async function withRequestTransaction<T>(
 	callback: (transaction: TDatabaseTransaction) => Promise<T>
 ) {
@@ -49,12 +50,19 @@ export async function updateRequest(
 export async function getLastRequestPosition(
 	queueId: number,
 	status: 'waiting' | 'deferred',
-	transaction?: TDatabaseTransaction
+	transaction?: TDatabaseTransaction,
+	isUrgent?: boolean
 ) {
 	const [result] = await (transaction ?? db)
 		.select({ position: max(requestsTable.position) })
 		.from(requestsTable)
-		.where(and(eq(requestsTable.queueId, queueId), eq(requestsTable.status, status)));
+		.where(
+			and(
+				eq(requestsTable.queueId, queueId),
+				eq(requestsTable.status, status),
+				isUrgent === undefined ? undefined : eq(requestsTable.isUrgent, isUrgent)
+			)
+		);
 
 	return result.position;
 }

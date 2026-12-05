@@ -1,12 +1,9 @@
 import { deleteSession } from '@db/actions/session';
 import { deleteSessionTokenCookie } from '@server/auth/session';
+import { withApiRequest } from '@server/api';
 import type { RequestHandler } from './$types';
 
-export const POST: RequestHandler = async (event) => {
-	const { session } = event.locals;
-
-	if (!session) return Response.json({ error: 'Требуется авторизация.' }, { status: 401 });
-
+export const POST: RequestHandler = withApiRequest(async (event, session) => {
 	try {
 		await deleteSession(session.id);
 		deleteSessionTokenCookie(event);
@@ -15,4 +12,4 @@ export const POST: RequestHandler = async (event) => {
 		console.error('Ошибка выхода из аккаунта:', error);
 		return Response.json({ error: 'Не удалось выйти из аккаунта.' }, { status: 500 });
 	}
-};
+});

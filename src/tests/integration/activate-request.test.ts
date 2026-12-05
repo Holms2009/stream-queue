@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { db } from '@db';
 import * as requestActions from '@db/actions/request';
 import { queuesTable, requestsTable, usersTable } from '@db/schema';
-import { activateRequest } from '@server/request';
+import { activateRequest, updateRequestStatuses } from '@server/request';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -96,5 +96,50 @@ describe('переключение заказа в БД', () => {
 			status: 'waiting',
 			position: 1
 		});
+	});
+
+	it('атомарно переключает заказы и откатывает изменения при ошибке', async () => {
+		const changes = [
+			{ requestId: activeId, status: 'completed' as const, position: null },
+			{ requestId: selectedId, status: 'active' as const, position: null }
+		];
+		const original = requestActions.updateRequest;
+		const update = vi.spyOn(requestActions, 'updateRequest').mockImplementation(async (...args) => {
+			if (args[0] === selectedId) throw new Error(REGISTRATION.databaseErrorMessage);
+			return original(...args);
+		});
+		await expect(updateRequestStatuses(userId, queueId, changes)).rejects.toThrow(REGISTRATION.databaseErrorMessage);
+		let rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
+		expect(rows.find((row) => row.id === activeId)?.status).toBe('active');
+		expect(rows.find((row) => row.id === selectedId)?.status).toBe('waiting');
+		update.mockRestore();
+		expect(await updateRequestStatuses(userId, queueId, changes)).toBe(true);
+		rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
+		expect(rows.find((row) => row.id === activeId)?.status).toBe('completed');
+		expect(rows.find((row) => row.id === selectedId)?.status).toBe('active');
+	});
+
+	it('не применяет пакет с заказом из другой очереди', async () => {
+		const [other] = await db.insert(usersTable).values({
+			email: `vitest-${randomUUID()}@example.com`,
+			passwordHash: REGISTRATION.testPasswordHash
+		}).returning();
+		try {
+			const [otherQueue] = await db.insert(queuesTable).values({ userId: other.id }).returning();
+			const [otherRequest] = await db.insert(requestsTable).values({
+				queueId: otherQueue.id, title: 'Чужой заказ', viewerName: 'Зритель', status: 'waiting'
+			}).returning();
+			const result = await updateRequestStatuses(userId, queueId, [
+				{ requestId: activeId, status: 'completed', position: null },
+				{ requestId: otherRequest.id, status: 'active', position: null }
+			]);
+			expect(result).toBe(false);
+			const [active] = await db.select().from(requestsTable).where(eq(requestsTable.id, activeId));
+			const [foreign] = await db.select().from(requestsTable).where(eq(requestsTable.id, otherRequest.id));
+			expect(active.status).toBe('active');
+			expect(foreign.status).toBe('waiting');
+		} finally {
+			await db.delete(usersTable).where(eq(usersTable.id, other.id));
+		}
 	});
 });

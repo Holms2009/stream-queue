@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveRequest } from '../../lib/utils/request';
+import { moveRequest, sortQueueRequests } from '../../lib/utils/request';
 
 const requests = [
 	{ id: 1, status: 'waiting', position: 1 },
@@ -11,6 +11,24 @@ const requests = [
 ];
 
 describe('изменение порядка заказов', () => {
+	it('располагает срочные ожидающие перед обычными, затем отложенные', () => {
+		const items = [
+			{ id: 1, status: 'waiting', position: 1, isUrgent: false },
+			{ id: 2, status: 'deferred', position: 1, isUrgent: true },
+			{ id: 3, status: 'waiting', position: 1, isUrgent: true },
+			{ id: 4, status: 'deferred', position: 2, isUrgent: false }
+		];
+		expect(sortQueueRequests(items).map((item) => item.id)).toEqual([3, 1, 2, 4]);
+	});
+
+	it('перемещает срочный заказ только среди срочных ожидающих', () => {
+		const items = [
+			{ id: 1, status: 'waiting', position: 1, isUrgent: true },
+			{ id: 2, status: 'waiting', position: 2, isUrgent: true },
+			{ id: 3, status: 'waiting', position: 1, isUrgent: false }
+		];
+		expect(moveRequest(items, 1, 2).map((item) => item.id)).toEqual([2, 1, 3]);
+	});
 	it.each([
 		[3, 1, [3, 1, 2, 4, 5, 6]],
 		[1, 2, [2, 1, 3, 4, 5, 6]],

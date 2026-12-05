@@ -1,7 +1,7 @@
 <script lang="ts">
 	import favicon from '@assets/svg/logo.svg';
 	import { flip } from 'svelte/animate';
-	import { cubicIn, elasticIn, elasticOut } from 'svelte/easing';
+	import { cubicIn, elasticOut } from 'svelte/easing';
 	import { fly } from 'svelte/transition';
 
 	import { onNavigate } from '$app/navigation';
