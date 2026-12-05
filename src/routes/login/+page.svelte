@@ -1,19 +1,21 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { z } from 'zod';
 
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
 
-	import { Button, Input, Loader, Logo } from '@atoms';
+	import { Button, Input, Logo } from '@atoms';
 
 	import { loginSchema } from '../../lib/utils/auth/validation';
+	import { hideLoader, showLoader } from '../../lib/utils/global-app-store/index.svelte';
 	import type { ActionData } from './$types';
 
 	let values = $state({ email: '', password: '' });
 	let fieldErrors = $state<Record<string, string[]>>({});
 	let formError = $state('');
-	let pending = $state(false);
+	onMount(() => () => hideLoader('login'));
 
 	function clearFieldError(event: Event & { currentTarget: HTMLInputElement }) {
 		delete fieldErrors[event.currentTarget.name];
@@ -31,19 +33,21 @@
 			return;
 		}
 
-		pending = true;
+		showLoader('login');
 
 		return async ({ result, update }) => {
-			if (result.type === 'redirect') {
-				await update();
-			} else if (result.type === 'failure') {
-				formError = result.data?.errors?.formErrors[0] ?? '';
-				fieldErrors = result.data?.errors?.fieldErrors ?? {};
-			} else if (result.type === 'error') {
-				formError = 'Не удалось войти. Попробуйте позже.';
+			try {
+				if (result.type === 'redirect') {
+					await update();
+				} else if (result.type === 'failure') {
+					formError = result.data?.errors?.formErrors[0] ?? '';
+					fieldErrors = result.data?.errors?.fieldErrors ?? {};
+				} else if (result.type === 'error') {
+					formError = 'Не удалось войти. Попробуйте позже.';
+				}
+			} finally {
+				hideLoader('login');
 			}
-
-			pending = false;
 		};
 	};
 </script>
@@ -53,7 +57,6 @@
 </svelte:head>
 
 <div class="login">
-	{#if pending}<Loader />{/if}
 
 	<Logo class="login__logo" size="l" />
 
