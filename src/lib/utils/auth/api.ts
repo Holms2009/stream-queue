@@ -1,3 +1,11 @@
+import type { ChangePasswordData } from './validation';
+
+export async function logout(): Promise<void> {
+	const response = await fetch('/api/logout', { method: 'POST' });
+
+	if (!response.ok) throw new Error('Не удалось выйти из аккаунта');
+}
+
 export async function resendEmailVerification(): Promise<{ status: 'sent' | 'already_verified' }> {
 	const response = await fetch('/api/email-verification', { method: 'POST' });
 
@@ -11,12 +19,16 @@ export async function resendEmailVerification(): Promise<{ status: 'sent' | 'alr
 
 	return { status };
 }
-import type { ChangePasswordData } from './validation';
 
-
-export async function changePassword(data: ChangePasswordData): Promise<
+export async function changePassword(
+	data: ChangePasswordData
+): Promise<
 	| { success: true }
-	| { success: false; errors: Partial<Record<keyof ChangePasswordData, string[]>>; message?: string }
+	| {
+			success: false;
+			errors: Partial<Record<keyof ChangePasswordData, string[]>>;
+			message?: string;
+	  }
 > {
 	const response = await fetch('/api/password', {
 		method: 'POST',

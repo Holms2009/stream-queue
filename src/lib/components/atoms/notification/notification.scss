@@ -1,6 +1,9 @@
 @use '/src/lib/styles/index' as *;
 
 .notification {
+	position: relative;
+	overflow: hidden;
+
 	padding: 14px 16px;
 	display: flex;
 	align-items: flex-start;
@@ -62,6 +65,25 @@
 			color: $COLOR_WHITE_3;
 		}
 	}
+
+	&__progress {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		height: 3px;
+		background: $COLOR_BLUE_1;
+		transform-origin: left;
+		animation: notification-progress linear forwards;
+	}
+
+	&_success &__progress { background: $COLOR_GREEN_1; }
+	&_warning &__progress { background: $COLOR_PURPLE_1; }
+	&_error &__progress { background: $COLOR_RED_1; }
+}
+
+@keyframes notification-progress {
+	to { transform: scaleX(0); }
 }
 
 :global {

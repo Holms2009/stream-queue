@@ -110,15 +110,29 @@ describe('перемещение заказов на странице', () => {
 		const request = pending<void>();
 		vi.mocked(changeRequestUrgency).mockReturnValue(request.promise);
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		renderPage();
+		const screen = renderPage();
 		await userEvent.click(document.querySelector(
 			'[aria-label="Ожидающий 2"] button[data-tooltip="Вкл. срочность"]'
 		) as HTMLButtonElement);
+		await screen.getByRole('dialog').getByRole('button', { name: 'Ок', exact: true }).click();
 		await expect.poll(order).toEqual(['Ожидающий 2', 'Ожидающий 1', 'Ожидающий 3', 'Отложенный 1', 'Отложенный 2']);
 		expect(changeRequestUrgency).toHaveBeenCalledExactlyOnceWith({ queueId: 1, requestId: 11, isUrgent: true });
 		request.reject(new Error('Ошибка сохранения'));
 		await expect.poll(order).toEqual(requests.map((item) => item.title));
 		await expect.poll(() => vi.mocked(refreshAll).mock.calls.length).toBe(1);
+		await userEvent.click(document.querySelector(
+			'[aria-label="Ожидающий 2"] button[data-tooltip="Вкл. срочность"]'
+		) as HTMLButtonElement);
+		await expect.element(screen.getByRole('dialog')).toBeVisible();
+	});
+	it('при отказе не меняет срочность и не отправляет запрос', async () => {
+		const screen = renderPage();
+		await userEvent.click(document.querySelector(
+			'[aria-label="Ожидающий 2"] button[data-tooltip="Вкл. срочность"]'
+		) as HTMLButtonElement);
+		await screen.getByRole('dialog').getByRole('button', { name: 'Отмена', exact: true }).click();
+		expect(order()).toEqual(requests.map((item) => item.title));
+		expect(changeRequestUrgency).not.toHaveBeenCalled();
 	});
 	it('переключает два заказа одним запросом без ожидания ответа', async () => {
 		const request = pending<void>();
@@ -139,6 +153,10 @@ describe('перемещение заказов на странице', () => {
 				{ requestId: 3, status: 'active', position: null }
 			]
 		});
+		await userEvent.click(document.querySelector(
+			'[aria-label="Отложенный заказ"] button[data-tooltip="Взять"]'
+		) as HTMLButtonElement);
+		await expect.element(screen.getByRole('dialog')).toBeVisible();
 		request.resolve();
 	});
 	it('сразу включает заказ и восстанавливает состояние при ошибке сохранения', async () => {

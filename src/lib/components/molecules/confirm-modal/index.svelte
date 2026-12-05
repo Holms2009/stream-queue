@@ -11,8 +11,9 @@
 	}
 
 	function confirm() {
+		open = false;
 		onConfirm();
-		close();
+		onClose?.();
 	}
 </script>
 

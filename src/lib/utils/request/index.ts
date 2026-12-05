@@ -13,12 +13,99 @@ export type StatusChange = {
 export type RequestMove = { requestId: number; position: number };
 export type UrgencyChange = { requestId: number; isUrgent: boolean; position: number | null };
 
+export function getRequestStatusChange({
+	requests,
+	queueRequests,
+	requestId,
+	status
+}: {
+	requests: TRequest[];
+	queueRequests: QueueRequest[];
+	requestId: number;
+	status: TRequest['status'];
+}): StatusChange {
+	const request = requests.find((item) => item.id === requestId);
+	const position =
+		status === 'waiting' || status === 'deferred'
+			? getNextRequestPosition(queueRequests, status, request?.isUrgent)
+			: null;
+
+	return { requestId, status, position };
+}
+
+export function getRequestSwitchChanges({
+	activeRequest,
+	queueRequests,
+	requestId,
+	status
+}: {
+	activeRequest: TRequest | undefined;
+	queueRequests: QueueRequest[];
+	requestId: number;
+	status: 'completed' | 'deferred';
+}): StatusChange[] {
+	const changes: StatusChange[] = [];
+
+	if (activeRequest) {
+		changes.push({
+			requestId: activeRequest.id,
+			status,
+			position: status === 'deferred' ? getNextRequestPosition(queueRequests, 'deferred') : null
+		});
+	}
+
+	return [...changes, { requestId, status: 'active', position: null }];
+}
+
+export function getRequestUrgencyChange({
+	requests,
+	requestId,
+	isUrgent
+}: {
+	requests: TRequest[];
+	requestId: number;
+	isUrgent: boolean;
+}): UrgencyChange | null {
+	const request = requests.find((item) => item.id === requestId);
+
+	if (!request || request.isUrgent === isUrgent) return null;
+
+	return {
+		requestId,
+		isUrgent,
+		position:
+			request.status === 'waiting'
+				? getNextRequestPosition(requests, 'waiting', isUrgent)
+				: request.position
+	};
+}
+
+export function getRequestMove({
+	requests,
+	requestId,
+	position
+}: {
+	requests: QueueRequest[];
+	requestId: number;
+	position?: number;
+}): RequestMove | null {
+	const request = requests.find((item) => item.id === requestId);
+
+	if (!request) return null;
+
+	return {
+		requestId,
+		position: position ?? requests.filter((item) => sameRequestGroup(item, request)).length
+	};
+}
+
 export function applyStatusChanges(requests: TRequest[], pending: StatusChange[][]): TRequest[] {
 	return pending.reduce(
-		(items, changes) => items.map((request) => {
-			const change = changes.find((item) => item.requestId === request.id);
-			return change ? { ...request, status: change.status, position: change.position } : request;
-		}),
+		(items, changes) =>
+			items.map((request) => {
+				const change = changes.find((item) => item.requestId === request.id);
+				return change ? { ...request, status: change.status, position: change.position } : request;
+			}),
 		requests
 	);
 }
@@ -42,7 +129,9 @@ export function getDisplayedQueueRequests(
 }
 
 export function hasUnfinishedQueueRequests(requests: TRequest[]): boolean {
-	return requests.some(({ status }) => status === 'waiting' || status === 'deferred' || status === 'active');
+	return requests.some(
+		({ status }) => status === 'waiting' || status === 'deferred' || status === 'active'
+	);
 }
 
 export function sameRequestGroup(a: QueueRequest, b: QueueRequest): boolean {

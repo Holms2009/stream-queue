@@ -15,10 +15,8 @@
 
 	type Props = {
 		requests: DragRequest[];
-		items: DragRequest[];
 		disabled: boolean;
 		dragDisabled: boolean;
-		onPreviewChange: (items: DragRequest[] | null) => void;
 		onMove: (requestId: number, position?: number) => void;
 		onRemove: (requestId: number) => void;
 		onChangeStatus: (requestId: number, status: QueueGroup | 'active') => void;
@@ -27,15 +25,16 @@
 
 	let {
 		requests,
-		items,
 		disabled,
 		dragDisabled,
-		onPreviewChange,
 		onMove,
 		onRemove,
 		onChangeStatus,
 		onChangeUrgency
 	}: Props = $props();
+
+	let dragPreview = $state.raw<{ requests: DragRequest[]; items: DragRequest[] } | null>(null);
+	let items = $derived(dragPreview?.requests === requests ? dragPreview.items : requests);
 
 	const handleDragOver: NonNullable<ComponentProps<typeof DragDropProvider>['onDragOver']> = (
 		event
@@ -53,13 +52,14 @@
 				.filter((item) => sameRequestGroup(item, dragged))
 				.findIndex((item) => item.id === hovered.id) + 1;
 
-		onPreviewChange(moveRequest(items, dragged.id, position));
+		dragPreview = { requests, items: moveRequest(items, dragged.id, position) };
 	};
 
 	const handleDragEnd: NonNullable<ComponentProps<typeof DragDropProvider>['onDragEnd']> = (
 		event
 	) => {
 		const dragged = requests.find((item) => item.id === event.operation.source?.id);
+
 		if (!event.canceled && dragged) {
 			const position =
 				items
@@ -74,7 +74,7 @@
 			if (position && position !== previousPosition) onMove(dragged.id, position);
 		}
 
-		onPreviewChange(null);
+		dragPreview = null;
 	};
 </script>
 
@@ -89,9 +89,9 @@
 				<RequestsListItem
 					data={request}
 					index={request.status === 'waiting' ? index + 1 : null}
+					onRemove={() => onRemove(request.id)}
 					{disabled}
 					{dragDisabled}
-					onRemove={() => onRemove(request.id)}
 					{onMove}
 					{onChangeStatus}
 					{onChangeUrgency}
