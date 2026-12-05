@@ -3,9 +3,7 @@
 	import { scale } from 'svelte/transition';
 
 	import { refreshAll } from '$app/navigation';
-	import { resolve } from '$app/paths';
 
-	import { Loader } from '@atoms';
 	import {
 		ActiveRequestCard,
 		ConfirmModal,
@@ -17,7 +15,6 @@
 	import type { RequestStatus } from '@server/request';
 
 	import { getVerbForm } from '../../lib/utils';
-	import { logout } from '../../lib/utils/auth/api';
 	import { createQueue } from '../../lib/utils/queue/api';
 	import {
 		countQueueRequests,
@@ -33,19 +30,6 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	let pendingLogout = $state(false);
-
-	async function handleLogout() {
-		if (pendingLogout) return;
-		pendingLogout = true;
-		try {
-			await logout();
-			window.location.assign(resolve('/login'));
-		} catch (error) {
-			console.error('Не удалось выйти из аккаунта:', error);
-			pendingLogout = false;
-		}
-	}
 
 	const requestQueue = createRequestQueue({ getSnapshot: getQueueSnapshot, refresh: refreshAll });
 	let optimisticRequests = $derived(requestQueue.requests);
@@ -62,10 +46,6 @@
 	let createQueueModalOpen = $state(false);
 	let creatingQueue = $state(false);
 	let hasUnfinishedRequests = $derived(hasUnfinishedQueueRequests(optimisticRequests));
-
-	function openCreateQueueModal() {
-		createQueueModalOpen = true;
-	}
 
 	async function handleCreateQueue() {
 		if (creatingQueue || requestQueue.hasPending) return;
@@ -102,6 +82,7 @@
 
 	function switchRequest(requestId: number, status: 'completed' | 'deferred') {
 		const changes = getRequestSwitchChanges({ activeRequest, queueRequests, requestId, status });
+
 		requestQueue.enqueue({ type: 'statuses', changes });
 	}
 
@@ -165,8 +146,6 @@
 	function handleCompleteActiveRequest() {
 		if (activeRequest) handleChangeRequestStatus(activeRequest.id, 'completed');
 	}
-
-	$inspect(pendingConfirmation);
 </script>
 
 <svelte:head>
@@ -174,14 +153,11 @@
 </svelte:head>
 
 <section class="main">
-	{#if pendingLogout}<Loader />{/if}
-
 	<UserMenu
 		class="main__user-menu"
 		user={data.user}
 		createQueueDisabled={!data.requests.length || creatingQueue || requestQueue.hasPending}
-		onCreateQueue={openCreateQueueModal}
-		onLogout={handleLogout}
+		onCreateQueue={() => (createQueueModalOpen = true)}
 	/>
 
 	<div class="main__card-wrapper">
@@ -239,6 +215,7 @@
 		onChangeUrgency={handleChangeUrgency}
 	/>
 	<div class="main__border main__border_bottom"></div>
+
 	<RequestAddForm class="main__request-add-form" queueId={data.queue.id} />
 
 	<RequestSwitchModal

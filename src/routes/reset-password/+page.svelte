@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { z } from 'zod';
 
@@ -6,16 +7,17 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 
-	import { Button, Input, Loader, Logo } from '@atoms';
+	import { Button, Input, Logo } from '@atoms';
 
 	import { resetPasswordSchema } from '../../lib/utils/auth/validation';
+	import { hideLoader, showLoader } from '../../lib/utils/global-app-store/index.svelte';
 	import type { ActionData, PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let values = $state({ password: '', confirmPassword: '' });
 	let fieldErrors = $state<Record<string, string[]>>({});
 	let formError = $state('');
-	let pending = $state(false);
+	onMount(() => () => hideLoader('reset-password'));
 	let outcome = $state<'success' | 'invalid-token' | null>(null);
 	let status = $derived(outcome ?? data.status);
 
@@ -38,7 +40,7 @@
 			return;
 		}
 
-		pending = true;
+		showLoader('reset-password');
 
 		return async ({ result }) => {
 			if (result.type === 'success') {
@@ -50,7 +52,7 @@
 			} else if (result.type === 'error') {
 				formError = 'Не удалось изменить пароль. Попробуйте позже.';
 			}
-			pending = false;
+			hideLoader('reset-password');
 		};
 	};
 </script>
@@ -60,7 +62,6 @@
 </svelte:head>
 
 <div class="reset-password">
-	{#if pending}<Loader />{/if}
 	<Logo class="reset-password__logo" size="l" />
 	<div class="reset-password__wrapper">
 		{#if status === 'success'}

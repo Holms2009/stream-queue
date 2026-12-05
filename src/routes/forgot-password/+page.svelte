@@ -1,19 +1,21 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { z } from 'zod';
 
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
 
-	import { Button, Input, Loader, Logo } from '@atoms';
+	import { Button, Input, Logo } from '@atoms';
 
 	import { passwordResetRequestSchema } from '../../lib/utils/auth/validation';
+	import { hideLoader, showLoader } from '../../lib/utils/global-app-store/index.svelte';
 	import type { AppErrors } from '../../lib/utils/errors';
 
 	let values = $state({ email: '' });
 	let fieldErrors = $state<Record<string, string[]>>({});
 	let formError = $state('');
-	let pending = $state(false);
+	onMount(() => () => hideLoader('forgot-password'));
 	let sent = $state(false);
 
 	function clearEmailError() {
@@ -35,7 +37,7 @@
 			return;
 		}
 
-		pending = true;
+		showLoader('forgot-password');
 
 		return async ({ result }) => {
 			if (result.type === 'success') {
@@ -47,7 +49,7 @@
 				formError = 'Не удалось отправить запрос. Попробуйте позже.';
 			}
 
-			pending = false;
+			hideLoader('forgot-password');
 		};
 	};
 </script>
@@ -57,9 +59,6 @@
 </svelte:head>
 
 <div class="forgot-password">
-	{#if pending}
-		<Loader />
-	{/if}
 
 	<Logo class="forgot-password__logo" size="l" />
 

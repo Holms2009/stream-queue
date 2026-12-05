@@ -10,13 +10,23 @@
 
 	import '../lib/styles/global.scss';
 
+	import { Loader } from '@atoms';
+
+	import {
+		createGlobalAppStore,
+		setGlobalAppStore
+	} from '../lib/utils/global-app-store/index.svelte';
 	import { createNotificationStack, setNotifications } from '../lib/utils/notifications';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	const notifications = createNotificationStack();
+	const globalAppStore = createGlobalAppStore();
 
-	if (typeof window !== 'undefined') setNotifications(notifications);
+	if (typeof window !== 'undefined') {
+		setNotifications(notifications);
+		setGlobalAppStore(globalAppStore);
+	}
 
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
@@ -38,6 +48,8 @@
 	<meta property="og:description" content="Управляйте очередью заказов во время стрима." />
 	<meta property="og:image" content={new URL(asset('share.jpg'), page.url.origin).href} />
 </svelte:head>
+
+{#if globalAppStore.loading.length > 0}<Loader />{/if}
 
 <main class="base-layout">
 	<div class="base-layout__content">
