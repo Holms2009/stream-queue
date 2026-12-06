@@ -16,6 +16,7 @@
 	let pending = $state(false);
 	let unavailable = $state(false);
 	let authWindow: Window | null = null;
+	let authChannel: BroadcastChannel | null = null;
 
 	async function loadConnection() {
 		pending = true;
@@ -36,13 +37,21 @@
 			return;
 		}
 
+		authChannel?.close();
+		authChannel = new BroadcastChannel('donation-alerts-auth');
+		authChannel.addEventListener('message', handleAuthorizationMessage);
+
 		authWindow = window.open(
 			resolve('/api/donation-alerts/connect'),
 			'donation-alerts-auth',
-			'popup,width=520,height=720'
+			'popup,width=685,height=830'
 		);
 
-		if (!authWindow) notifyError('Не удалось открыть окно подключения DonationAlerts');
+		if (!authWindow) {
+			authChannel.close();
+			authChannel = null;
+			notifyError('Не удалось открыть окно подключения DonationAlerts');
+		}
 	}
 
 	async function handleDisconnect() {
@@ -63,8 +72,7 @@
 	}
 
 	function handleAuthorizationMessage(event: MessageEvent<unknown>) {
-		if (!authWindow || event.origin !== window.location.origin || event.source !== authWindow)
-			return;
+		if (!authWindow || event.origin !== window.location.origin) return;
 		if (
 			!event.data ||
 			typeof event.data !== 'object' ||
@@ -87,14 +95,14 @@
 		}
 
 		authWindow = null;
+		authChannel?.close();
+		authChannel = null;
 	}
 
 	function initialize() {
-		window.addEventListener('message', handleAuthorizationMessage);
-
 		void loadConnection();
 
-		return () => window.removeEventListener('message', handleAuthorizationMessage);
+		return () => authChannel?.close();
 	}
 
 	onMount(initialize);
