@@ -1,4 +1,5 @@
-import { createServer } from 'vite';
+import { resolve } from 'node:path';
+import { createServer, isRunnableDevEnvironment, normalizePath } from 'vite';
 import type { TestProject } from 'vitest/node';
 
 declare module 'vitest' {
@@ -41,6 +42,18 @@ export async function setup(project: TestProject) {
 
 	return async () => {
 		process.off('stream-queue-test-reset-email', recordEmail);
-		await server.close();
+		try {
+			const environment = server.environments.ssr;
+			if (isRunnableDevEnvironment(environment)) {
+				const databasePath = normalizePath(resolve(server.config.root, 'src/lib/server/db/index.ts'));
+				const modules = environment.runner.evaluatedModules.getModulesByFile(databasePath);
+				for (const module of modules ?? []) {
+					const { db } = module.exports as Partial<typeof import('@db')>;
+					await db?.$client.end();
+				}
+			}
+		} finally {
+			await server.close();
+		}
 	};
 }

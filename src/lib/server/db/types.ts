@@ -5,7 +5,8 @@ import type {
 	requestsTable,
 	sessionsTable,
 	usersDataTable,
-	usersTable
+	usersTable,
+	widgetKeysTable
 } from './schema';
 import type { db } from './index';
 
@@ -19,3 +20,5 @@ export type TEmailVerifyToken = typeof emailVerifyTokensTable.$inferSelect;
 export type TPasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type TQueue = typeof queuesTable.$inferSelect;
 export type TRequest = typeof requestsTable.$inferSelect;
+
+export type TWidgetKey = typeof widgetKeysTable.$inferSelect;

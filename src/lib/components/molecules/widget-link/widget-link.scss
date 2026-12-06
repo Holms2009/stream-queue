@@ -1,0 +1,45 @@
+@use '/src/lib/styles/index' as *;
+
+.widget-link {
+	width: 100%;
+	display: flex;
+	align-items: center;
+
+	&__url {
+		@include text-14;
+
+		padding-bottom: 2px;
+		flex-grow: 1;
+
+		color: $COLOR_WHITE_1;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		overflow: hidden;
+
+		border-bottom: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__button {
+		margin-left: 8px;
+		padding: 0;
+		width: 20px;
+		height: 20px;
+		flex-shrink: 0;
+
+		color: $COLOR_BLUE_1;
+
+		background: none;
+		border: none;
+
+		transition: all 0.3s ease;
+		cursor: pointer;
+
+		&:hover {
+			color: $COLOR_BLUE_1_HOVER;
+		}
+
+		&:active {
+			transform: scale(0.95);
+		}
+	}
+}

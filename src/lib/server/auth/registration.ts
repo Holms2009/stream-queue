@@ -1,4 +1,4 @@
-import { withTransaction } from '@db';
+import { db } from '@db';
 import { addQueue } from '@db/actions/queue';
 import { addUser, addUserData, getUserByEmail } from '@db/actions/user';
 import type { RegistrationData } from '../../utils/auth/validation';
@@ -26,7 +26,7 @@ export async function registerUser({ email, password }: RegistrationData) {
 }
 
 export async function addUserWithData(email: string, passwordHash: string) {
-	return await withTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const user = await addUser(email, passwordHash, transaction);
 
 		if (!user) return null;

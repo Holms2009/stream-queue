@@ -1,0 +1,32 @@
+@use '/src/lib/styles/index' as *;
+@use 'sass:color';
+
+:global {
+	body {
+		background: transparent !important;
+	}
+
+	.base-layout__content {
+		padding: 0 !important;
+	}
+}
+
+.request-counter {
+	padding: 8px 12px;
+	width: 200px;
+	display: flex;
+	flex-direction: column;
+
+	background: color.scale($COLOR_BLACK_1, $alpha: -30%);
+	border-radius: $RADIUS_MEDIUM;
+
+	&__title {
+		@include heading-5;
+	}
+
+	&__line {
+		@include text-16;
+
+		color: $COLOR_WHITE_1;
+	}
+}

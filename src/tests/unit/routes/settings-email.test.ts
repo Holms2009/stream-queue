@@ -4,6 +4,7 @@ import { POST } from '../../../routes/api/email-verification/+server';
 import { load } from '../../../routes/(protected)/settings/+page.server';
 
 vi.mock('@server/auth/email-verification', () => ({ resendEmailVerification: vi.fn() }));
+vi.mock('@db/actions/widget', () => ({ getWidgetKey: vi.fn() }));
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -11,14 +12,14 @@ afterEach(() => {
 });
 
 describe('загрузчик настроек', () => {
-	it('возвращает только почту и статус текущего пользователя', () => {
+	it('возвращает почту, статус и токены виджетов текущего пользователя', async () => {
 		const event = { locals: { user: { id: 1, email: 'user@example.com', emailVerified: true } } } as unknown as Parameters<typeof load>[0];
-		expect(load(event)).toEqual({ email: 'user@example.com', emailVerified: true });
+		expect(await load(event)).toEqual({ email: 'user@example.com', emailVerified: true, widgetTokens: { 'request-counter': null } });
 	});
 
-	it('отклоняет запрос без пользователя', () => {
+	it('отклоняет запрос без пользователя', async () => {
 		const event = { locals: { user: null } } as unknown as Parameters<typeof load>[0];
-		expect(() => load(event)).toThrowError(expect.objectContaining({ status: 401 }));
+		await expect(load(event)).rejects.toEqual(expect.objectContaining({ status: 401 }));
 	});
 });
 

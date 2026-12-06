@@ -8,7 +8,7 @@ import { createPasswordResetToken, hashToken } from '@server/auth/tokens';
 import { sendResetPasswordLink } from '@server/email/actions/auth';
 import { PASSWORD_RESET } from '../../../mock/password-reset';
 
-vi.mock('@db', () => ({ withTransaction: (callback: (tx: object) => unknown) => callback({}) }));
+vi.mock('@db', () => ({ db: { transaction: (callback: (tx: object) => unknown) => callback({}) } }));
 vi.mock('@db/actions/passwordReset', () => ({
 	consumePasswordResetToken: vi.fn(),
 	getPasswordResetToken: vi.fn()

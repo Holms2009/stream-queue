@@ -1,13 +1,14 @@
-import { resolve as resolvePath } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 
+import { resolve as resolvePath } from '$app/paths';
+
+import { getUserDataByUserId } from '@db/actions/user';
 import {
 	deleteSessionTokenCookie,
 	setSessionTokenCookie,
 	validateSessionToken
 } from '@server/auth/session';
-import { getUserDataByUserId } from '@db/actions/user';
 
 const GUEST_ROUTES = new Set(['/login', '/register']);
 const PUBLIC_ROUTES = new Set([
@@ -16,7 +17,9 @@ const PUBLIC_ROUTES = new Set([
 	'/register/success',
 	'/confirm-email',
 	'/forgot-password',
-	'/reset-password'
+	'/reset-password',
+	'/widgets/request-counter/[token]',
+	'/api/widgets/request-counter/[token]'
 ]);
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -54,7 +57,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(303, resolvePath('/(protected)'));
 	}
 
-	if (event.route.id && !['/api/requests/activate', '/api/requests/change-status', '/api/youtube/title'].includes(event.route.id) && !PUBLIC_ROUTES.has(event.route.id) && !event.locals.session) {
+	if (
+		event.route.id &&
+		!['/api/requests/activate', '/api/requests/change-status', '/api/youtube/title'].includes(
+			event.route.id
+		) &&
+		!PUBLIC_ROUTES.has(event.route.id) &&
+		!event.locals.session
+	) {
 		redirect(303, '/login');
 	}
 
