@@ -5,6 +5,7 @@
 	import { untrack } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 
+	import { IconButton } from '@atoms';
 	import type { TRequest } from '@db/types';
 
 	import { getRequestStatusLabel } from '../../../utils';
@@ -120,44 +121,46 @@
 	</div>
 
 	<div class="requests-list-item__controls">
-		<button
-			class="requests-list-item__button requests-list-item__button_activate tooltip tooltip_left"
-			value="active"
+		<IconButton
+			class="requests-list-item__button requests-list-item__button_activate"
 			onclick={handleChangeStatus}
 			{disabled}
-			data-tooltip="Взять"
+			tooltip="Взять"
+			tooltipPosition="left"
+			value="active"
 		>
 			<Play size="100%" />
-		</button>
-		<button
-			class="requests-list-item__button tooltip tooltip_left"
+		</IconButton>
+		<IconButton
 			onclick={handleMove}
 			disabled={data.status === 'deferred' || disabled}
-			data-tooltip="В конец"
+			tooltip="В конец"
+			tooltipPosition="left"
 		>
 			<ListEnd size="100%" />
-		</button>
-		<button
-			class="requests-list-item__button tooltip tooltip_left"
+		</IconButton>
+		<IconButton
 			value={data.status === 'deferred' ? 'waiting' : 'deferred'}
 			onclick={handleChangeStatus}
 			{disabled}
-			data-tooltip={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
+			tooltip={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
+			tooltipPosition="left"
 		>
 			{#if data.status === 'deferred'}
 				<SquareChevronsUp size="100%" />
 			{:else}
 				<Hourglass size="100%" />
 			{/if}
-		</button>
-		<button
-			class="requests-list-item__button requests-list-item__button_remove tooltip tooltip_left"
+		</IconButton>
+		<IconButton
+			class="requests-list-item__button requests-list-item__button_remove"
 			onclick={onRemove}
 			{disabled}
-			data-tooltip="Удалить"
+			tooltip="Удалить"
+			tooltipPosition="left"
 		>
 			<Trash size="100%" />
-		</button>
+		</IconButton>
 	</div>
 </div>
 

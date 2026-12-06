@@ -58,10 +58,6 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-
-		&:is(a) {
-			text-underline-offset: 4px;
-		}
 	}
 
 	&__author,
@@ -110,73 +106,20 @@
 		margin-left: auto;
 		display: flex;
 		align-items: center;
+		gap: 10px;
 	}
+}
 
-	&__position-btns {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-
-	&__move {
-		padding: 0;
-		width: 20px;
-		height: 20px;
-
-		color: $COLOR_GRAY_2;
-
-		background: unset;
-		border: none;
-
-		cursor: pointer;
-	}
-
-	&__button {
-		@include text-12;
-
-		margin-left: 8px;
-		padding: 4px;
-		width: 30px;
-		height: 30px;
-
-		color: $COLOR_GRAY_2;
-
-		background: unset;
-		border: none;
-		border-radius: 50px;
-
-		transition: all 0.3s ease;
-		cursor: pointer;
-
-		&:hover {
-			color: $COLOR_WHITE_3;
-		}
-
-		&:active {
-			scale: 0.95;
-		}
-
-		&_activate {
-			color: $COLOR_BLUE_1;
-
-			&:hover {
-				color: $COLOR_BLUE_1_HOVER;
+:global {
+	.requests-list-item {
+		& &__button {
+			&_activate {
+				color: $COLOR_BLUE_1;
 			}
-		}
 
-		&_remove {
-			color: $COLOR_RED_1;
-
-			&:hover {
-				color: $COLOR_RED_1_HOVER;
+			&_remove {
+				color: $COLOR_RED_1;
 			}
-		}
-
-		&:disabled {
-			color: $COLOR_GRAY_1 !important;
-
-			pointer-events: none;
-			cursor: default;
 		}
 	}
 }

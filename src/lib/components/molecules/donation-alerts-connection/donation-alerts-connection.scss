@@ -24,27 +24,12 @@
 		font-weight: 700;
 		color: #f59c07;
 	}
+}
 
-	&__button {
-		padding: 0;
-		width: 20px;
-		height: 20px;
-		flex-shrink: 0;
-
-		color: $COLOR_BLUE_1;
-
-		background: none;
-		border: none;
-
-		transition: all 0.3s ease;
-		cursor: pointer;
-
-		&:hover {
-			color: $COLOR_BLUE_1_HOVER;
-		}
-
-		&:active {
-			transform: scale(0.95);
+:global {
+	.donation-alerts-connection {
+		& &__button {
+			color: $COLOR_BLUE_1;
 		}
 	}
 }

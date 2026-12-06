@@ -2,6 +2,7 @@
 	import { Link, Repeat, Unplug } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
+	import { IconButton } from '@atoms';
 	import {
 		disconnectDonationAlerts,
 		getDonationAlertsConnection,
@@ -75,71 +76,70 @@
 			<span class="donation-alerts-connection__message">
 				Не удалось получить состояние подключения
 			</span>
-			<button
-				class="donation-alerts-connection__button tooltip tooltip_top"
+			<IconButton
+				class="donation-alerts-connection__button"
 				onclick={loadConnection}
 				disabled={pending}
-				data-tooltip="Повторить"
+				tooltip="Повторить"
 			>
 				<Repeat size="100%" />
-			</button>
-			<button
-				class="donation-alerts-connection__button tooltip tooltip_top"
+			</IconButton>
+			<IconButton
+				class="donation-alerts-connection__button"
 				onclick={handleDisconnect}
 				disabled={pending}
-				data-tooltip="Отключить аккаунт"
+				tooltip="Отключить аккаунт"
 			>
 				<Unplug size="100%" />
-			</button>
+			</IconButton>
 		</div>
 	{:else if connection?.status === 'connected'}
 		<div class="donation-alerts-connection__row">
 			<span class="donation-alerts-connection__message">
 				Подключен <span class="donation-alerts-connection__acc-name">{connection.name}</span>
 			</span>
-			<button
-				class="donation-alerts-connection__button tooltip tooltip_top"
+			<IconButton
+				class="donation-alerts-connection__button"
 				onclick={handleDisconnect}
 				disabled={pending}
-				data-tooltip="Отключить аккаунт"
+				tooltip="Отключить аккаунт"
 			>
 				<Unplug size="100%" />
-			</button>
+			</IconButton>
 		</div>
 	{:else if connection?.status === 'revoked'}
 		<div class="donation-alerts-connection__row">
 			<span class="donation-alerts-connection__message">
-				Доступ к аккаунту <span class="donation-alerts-connection__acc-name"> Banifator </span> нарушен
+				Доступ к аккаунту <span class="donation-alerts-connection__acc-name">Banifator</span> нарушен
 			</span>
-
-			<button
-				class="donation-alerts-connection__button tooltip tooltip_top"
+			<IconButton
+				class="donation-alerts-connection__button"
 				onclick={handleConnect}
 				disabled={pending}
-				data-tooltip="Подключить заново"
+				tooltip="Подключить заново"
 			>
 				<Repeat size="100%" />
-			</button>
-			<button
-				class="donation-alerts-connection__button tooltip tooltip_top"
+			</IconButton>
+			<IconButton
+				class="donation-alerts-connection__button"
 				onclick={handleDisconnect}
 				disabled={pending}
-				data-tooltip="Отключить аккаунт"
+				tooltip="Отключить аккаунт"
 			>
 				<Unplug size="100%" />
-			</button>
+			</IconButton>
 		</div>
 	{:else if connection?.status === 'disconnected'}
 		<div class="donation-alerts-connection__row">
 			<span class="donation-alerts-connection__message">Аккаунт не подключен</span>
-			<button
-				class="donation-alerts-connection__button tooltip tooltip_top"
+			<IconButton
+				class="donation-alerts-connection__button"
 				onclick={handleConnect}
 				disabled={pending}
-				data-tooltip="Подключить аккаунт"
+				tooltip="Подключить аккаунт"
 			>
 				<Link size="100%" />
-			</button>
+			</IconButton>
 		</div>
 	{:else}
 		<span class="donation-alerts-connection__message">Проверяем подключение…</span>
