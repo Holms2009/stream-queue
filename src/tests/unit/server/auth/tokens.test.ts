@@ -10,7 +10,7 @@ vi.mock('@db/actions/passwordReset', () => ({
 	deletePasswordResetTokens: vi.fn(),
 	getPasswordResetToken: vi.fn()
 }));
-vi.mock('@db', () => ({ withTransaction: (callback: (tx: object) => unknown) => callback({}) }));
+vi.mock('@db', () => ({ db: { transaction: (callback: (tx: object) => unknown) => callback({}) } }));
 vi.mock('@db/actions/user', () => ({ getUserByID: vi.fn() }));
 vi.mock('@db/actions/emailVerify', () => ({
 	getEmailVerifyToken: vi.fn()

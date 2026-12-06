@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
+import { db } from '@db';
 import { getQueue, getQueueRequests } from '@db/actions/queue';
 import {
 	getActiveRequest,
 	getLastRequestPosition,
 	getRequest,
 	insertRequest,
-	updateRequest,
-	withRequestTransaction
+	updateRequest
 } from '@db/actions/request';
 import type { requestsTable } from '@db/schema';
 
@@ -23,7 +23,7 @@ export async function updateRequestStatuses(
 	queueId: number,
 	changes: z.output<typeof updateRequestStatusesSchema>['changes']
 ) {
-	return await withRequestTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 		if (!queue) return false;
 		for (const change of changes) {
@@ -45,7 +45,7 @@ export async function moveRequest(
 	requestId: number,
 	position: number
 ) {
-	return await withRequestTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 
 		if (!queue) return false;
@@ -139,7 +139,7 @@ export async function changeRequestStatus({
 }
 
 async function addRequest(userId: number, queueId: number, data: CreateRequestData) {
-	return await withRequestTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 
 		if (!queue) return false;
@@ -171,7 +171,7 @@ export async function changeRequestUrgency(
 	requestId: number,
 	isUrgent: boolean
 ) {
-	return await withRequestTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 
 		if (!queue) return false;
@@ -199,7 +199,7 @@ async function changeStatusInQueue(
 	status: RequestStatus,
 	position: number | null
 ) {
-	return await withRequestTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 
 		if (!queue) return false;
@@ -220,7 +220,7 @@ async function activateRequestInQueue(
 	requestId: number,
 	activeRequestStatus: 'completed' | 'deferred'
 ) {
-	return await withRequestTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 
 		if (!queue) return false;

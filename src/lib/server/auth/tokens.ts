@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-import { withTransaction } from '@db';
+import { db } from '@db';
 import {
 	addPasswordResetToken,
 	deletePasswordResetTokens,
@@ -10,7 +10,7 @@ import { addEmailVerifyToken, deleteEmailVerifyTokens } from '@db/actions/emailV
 import { getUserByID } from '@db/actions/user';
 
 export async function replaceEmailVerifyToken(userId: number, tokenHash: string) {
-	return await withTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const user = await getUserByID(userId, transaction, true);
 		if (!user) throw new Error('User not found while creating email verification token');
 		if (user.emailVerified) return null;
@@ -27,7 +27,7 @@ export async function replaceEmailVerifyToken(userId: number, tokenHash: string)
 }
 
 export async function replacePasswordResetToken(userId: number, tokenHash: string) {
-	await withTransaction(async (transaction) => {
+	await db.transaction(async (transaction) => {
 		const user = await getUserByID(userId, transaction, true);
 		if (!user) throw new Error('User not found while creating password reset token');
 		await deletePasswordResetTokens(userId, transaction);

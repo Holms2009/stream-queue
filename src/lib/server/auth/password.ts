@@ -1,7 +1,7 @@
 import { hash, verify } from '@node-rs/argon2';
 import { sendResetPasswordLink } from '@server/email/actions/auth';
 
-import { withTransaction } from '@db';
+import { db } from '@db';
 import { consumePasswordResetToken, getPasswordResetToken } from '@db/actions/passwordReset';
 import { deleteUserSessions } from '@db/actions/session';
 import { getUserByEmail, getUserByID, updateUser } from '@db/actions/user';
@@ -22,7 +22,7 @@ export async function verifyPasswordHash(hash: string, password: string): Promis
 }
 
 export async function changePassword(userId: number, sessionId: string, data: ChangePasswordData) {
-	return await withTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const user = await getUserByID(userId, transaction, true);
 		if (!user || !(await verifyPasswordHash(user.passwordHash, data.currentPassword))) return false;
 
@@ -59,7 +59,7 @@ export async function resetPassword(token: string, { password }: ResetPasswordDa
 }
 
 export async function resetPasswordByTokenHash(tokenHash: string, passwordHash: string) {
-	return await withTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const token = await getPasswordResetToken(tokenHash, transaction);
 
 		if (!token) return false;

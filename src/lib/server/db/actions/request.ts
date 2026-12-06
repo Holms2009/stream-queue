@@ -4,12 +4,6 @@ import { db } from '@db';
 import { requestsTable } from '@db/schema';
 import type { TDatabaseTransaction } from '@db/types';
 
-export async function withRequestTransaction<T>(
-	callback: (transaction: TDatabaseTransaction) => Promise<T>
-) {
-	return await db.transaction(callback);
-}
-
 export async function getRequest(
 	requestId: number,
 	queueId: number,

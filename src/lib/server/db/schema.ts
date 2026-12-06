@@ -33,6 +33,16 @@ export const usersDataTable = pgTable('users_data', {
 	createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow().notNull()
 });
 
+export const widgetKeysTable = pgTable('widget_keys', {
+	id: integer().primaryKey().generatedAlwaysAsIdentity(),
+	userId: integer()
+		.references(() => usersTable.id, { onDelete: 'cascade' })
+		.notNull(),
+	widgetType: text().notNull(),
+	token: text().notNull(),
+	createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow().notNull()
+});
+
 export const sessionsTable = pgTable('sessions', {
 	id: varchar({ length: 255 }).primaryKey(),
 	userId: integer()

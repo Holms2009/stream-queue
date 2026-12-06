@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 
 	import { Button, Input } from '@atoms';
+	import { WidgetLink } from '@molecules';
 	import { changePassword, resendEmailVerification } from '@utils/auth/api';
 	import { changePasswordSchema } from '@utils/auth/validation';
 
@@ -165,6 +166,15 @@
 				</Button>
 				{#if passwordMessage}<p class="settings__message">{passwordMessage}</p>{/if}
 			</form>
+		</div>
+
+		<div class="settings__row">
+			<span class="settings__label">Счётчик заказов для OBS</span>
+			<WidgetLink
+				class="settings__widget-link"
+				widgetType="request-counter"
+				token={data.widgetTokens['request-counter']}
+			/>
 		</div>
 	</div>
 	<a class="settings__back" href={resolve('/(protected)')}>Назад</a>

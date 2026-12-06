@@ -10,7 +10,7 @@ vi.mock('@db/actions/user', () => ({
 	addUserData: vi.fn(),
 	getUserByEmail: vi.fn()
 }));
-vi.mock('@db', () => ({ withTransaction: (callback: (tx: object) => unknown) => callback({}) }));
+vi.mock('@db', () => ({ db: { transaction: (callback: (tx: object) => unknown) => callback({}) } }));
 vi.mock('@db/actions/queue', () => ({ addQueue: vi.fn() }));
 
 describe('registerUser', () => {

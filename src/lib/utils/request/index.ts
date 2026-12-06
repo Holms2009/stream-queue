@@ -1,4 +1,5 @@
 import type { TRequest } from '@db/types';
+import type { RequestStatus } from '@server/request';
 
 export type QueueGroup = 'waiting' | 'deferred';
 
@@ -190,15 +191,27 @@ export function moveRequest<T extends QueueRequest>(
 	]);
 }
 
-export function countQueueRequests(requests: { status: string }[]): Record<QueueGroup, number> {
-	const counts = { waiting: 0, deferred: 0 };
+export function countQueueRequests(requests: { status: RequestStatus; isUrgent?: boolean }[]) {
+	const filtered = requests.filter(
+		(request) => request.status === 'waiting' || request.status === 'deferred'
+	);
 
-	for (const request of requests) {
-		if (request.status === 'waiting') {
-			counts.waiting++;
-		} else if (request.status === 'deferred') {
-			counts.deferred++;
+	const counts = { overall: 0, waiting: 0, deferred: 0, urgent: 0, common: 0 };
+
+	for (const request of filtered) {
+		if (request.isUrgent) {
+			counts.urgent += 1;
+		} else {
+			counts.common += 1;
 		}
+
+		if (request.status === 'waiting') {
+			counts.waiting += 1;
+		} else if (request.status === 'deferred') {
+			counts.deferred += 1;
+		}
+
+		counts.overall += 1;
 	}
 
 	return counts;

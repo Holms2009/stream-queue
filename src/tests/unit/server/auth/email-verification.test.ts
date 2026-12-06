@@ -11,7 +11,7 @@ vi.mock('@db/actions/emailVerify', () => ({
 	getEmailVerifyToken: vi.fn(),
 	deleteEmailVerifyTokens: vi.fn()
 }));
-vi.mock('@db', () => ({ withTransaction: (callback: (tx: object) => unknown) => callback({}) }));
+vi.mock('@db', () => ({ db: { transaction: (callback: (tx: object) => unknown) => callback({}) } }));
 vi.mock('@db/actions/user', () => ({ getUserByID: vi.fn(), updateUser: vi.fn() }));
 vi.mock('@server/auth/tokens', async (importOriginal) => ({
 	...(await importOriginal<typeof import('@server/auth/tokens')>()),

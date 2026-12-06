@@ -1,4 +1,4 @@
-import { withTransaction } from '@db';
+import { db } from '@db';
 import { deleteEmailVerifyTokens, getEmailVerifyToken } from '@db/actions/emailVerify';
 import { getUserByID, updateUser } from '@db/actions/user';
 import { sendEmailVerifyLink } from '@server/email/actions/auth';
@@ -42,7 +42,7 @@ export async function confirmEmail(token: string) {
 export async function confirmEmailByTokenHash(
 	tokenHash: string
 ): Promise<{ status: 'invalid-token' | 'expired-token' | 'success' }> {
-	return await withTransaction(async (transaction) => {
+	return await db.transaction(async (transaction) => {
 		const foundToken = await getEmailVerifyToken(tokenHash, transaction);
 
 		if (!foundToken) return { status: 'invalid-token' };
