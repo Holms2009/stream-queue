@@ -128,13 +128,21 @@ async function handleSocketMessage(current, frame) {
 	} else if (frame.id === 2) {
 		clearTimeout(socketTimer);
 		log('ws.subscribed', { channel });
-	} else if (frame.result?.channel === channel && frame.result?.type === 0) {
-		log('ws.donation', donationFields(frame.result.data));
+	} else if (
+		frame.result?.channel === channel &&
+		(frame.result.type ?? 0) === 0 &&
+		frame.result.data?.data?.id !== undefined
+	) {
+		log('ws.donation', donationFields(frame.result.data.data));
 	} else {
 		log('ws.control', {
 			commandId: frame.id,
 			type: frame.result?.type,
-			fields: Object.keys(frame)
+			channel: frame.result?.channel,
+			fields: Object.keys(frame),
+			resultFields: Object.keys(frame.result ?? {}),
+			publicationFields: Object.keys(frame.result?.data ?? {}),
+			payloadFields: Object.keys(frame.result?.data?.data ?? {})
 		});
 	}
 }
