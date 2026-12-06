@@ -20,5 +20,5 @@ export const GET: RequestHandler = async ({ locals, cookies }) => {
 		maxAge: 600
 	});
 
-	redirect(303, url);
+	redirect(303, url, { external: ['https://www.donationalerts.com'] });
 };
