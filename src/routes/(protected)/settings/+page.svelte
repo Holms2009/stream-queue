@@ -1,4 +1,5 @@
 <script lang="ts">
+	import daLogo from '@assets/svg/donationalerts.svg';
 	import { CircleCheck, CircleX } from '@lucide/svelte';
 	import { z } from 'zod';
 
@@ -6,7 +7,7 @@
 	import { resolve } from '$app/paths';
 
 	import { Button, Input } from '@atoms';
-	import { WidgetLink } from '@molecules';
+	import { DonationAlertsConnection, WidgetLink } from '@molecules';
 	import { changePassword, resendEmailVerification } from '@utils/auth/api';
 	import { changePasswordSchema } from '@utils/auth/validation';
 
@@ -97,7 +98,9 @@
 	<h1>Настройки</h1>
 	<div class="settings__section">
 		<div class="settings__row">
-			<span class="settings__label">Электронная почта</span>
+			<div class="settings__label-wrapper">
+				<span class="settings__label">Электронная почта</span>
+			</div>
 			<div class="settings__email">
 				<span class="settings__value">{data.email}</span>
 				<div
@@ -132,7 +135,9 @@
 		</div>
 
 		<div class="settings__row">
-			<span class="settings__label">Смена пароля</span>
+			<div class="settings__label-wrapper">
+				<span class="settings__label">Смена пароля</span>
+			</div>
 			<form class="settings__password-form" onsubmit={handleChangePassword} novalidate>
 				<Input
 					class="settings__password-input"
@@ -169,12 +174,22 @@
 		</div>
 
 		<div class="settings__row">
-			<span class="settings__label">Счётчик заказов для OBS</span>
+			<div class="settings__label-wrapper">
+				<span class="settings__label">Счётчик заказов для OBS</span>
+			</div>
 			<WidgetLink
 				class="settings__widget-link"
 				widgetType="request-counter"
 				token={data.widgetTokens['request-counter']}
 			/>
+		</div>
+
+		<div class="settings__row">
+			<div class="settings__label-wrapper">
+				<img class="settings__label-icon" src={daLogo} alt="" />
+				<span class="settings__label">DonationAlerts</span>
+			</div>
+			<DonationAlertsConnection />
 		</div>
 	</div>
 	<a class="settings__back" href={resolve('/(protected)')}>Назад</a>
