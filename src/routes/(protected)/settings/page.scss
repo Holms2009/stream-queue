@@ -17,14 +17,34 @@
 	}
 
 	&__row {
+		padding-bottom: 16px;
 		display: flex;
 		flex-direction: column;
+
+		border-bottom: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__label-wrapper {
+		margin-bottom: 8px;
+		display: flex;
+		align-items: center;
+	}
+
+	&__label-icon {
+		overflow: hidden;
+
+		margin-right: 8px;
+		width: 20px;
+		height: 20px;
+
+		object-fit: cover;
+		border-radius: 4px;
 	}
 
 	&__label {
 		@include text-16;
 
-		margin-bottom: 8px;
+		margin-top: 2px;
 
 		color: $COLOR_GRAY_2;
 	}

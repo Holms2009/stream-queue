@@ -1,4 +1,6 @@
+import type { db } from './index';
 import type {
+	donationAlertsAccountsTable,
 	emailVerifyTokensTable,
 	passwordResetTokens,
 	queuesTable,
@@ -8,7 +10,6 @@ import type {
 	usersTable,
 	widgetKeysTable
 } from './schema';
-import type { db } from './index';
 
 export type TDatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -22,3 +23,4 @@ export type TQueue = typeof queuesTable.$inferSelect;
 export type TRequest = typeof requestsTable.$inferSelect;
 
 export type TWidgetKey = typeof widgetKeysTable.$inferSelect;
+export type TDonationAlertsAccount = typeof donationAlertsAccountsTable.$inferSelect;
