@@ -86,7 +86,7 @@ function donationFields(donation) {
 }
 
 async function readPage(page = 1) {
-	const { data, meta, links } = await request(`/alerts/donations?page=${page}`);
+	const { data, meta, links } = await request(`/alerts/donations?page=${page}&per_page=1`);
 	if (!Array.isArray(data)) throw new Error('Некорректный ответ истории DonationAlerts');
 
 	log('rest.page', {
