@@ -1,6 +1,7 @@
 import type { db } from './index';
 import type {
 	donationAlertsAccountsTable,
+	donationAlertsDonationsTable,
 	emailVerifyTokensTable,
 	passwordResetTokens,
 	queuesTable,
@@ -24,3 +25,4 @@ export type TRequest = typeof requestsTable.$inferSelect;
 
 export type TWidgetKey = typeof widgetKeysTable.$inferSelect;
 export type TDonationAlertsAccount = typeof donationAlertsAccountsTable.$inferSelect;
+export type TDonationAlertsDonation = typeof donationAlertsDonationsTable.$inferSelect;

@@ -1,8 +1,12 @@
 import { eq } from 'drizzle-orm';
 
 import { db } from '@db';
-import { donationAlertsAccountsTable } from '@db/schema';
-import type { TDatabaseTransaction, TDonationAlertsAccount } from '@db/types';
+import { donationAlertsAccountsTable, donationAlertsDonationsTable } from '@db/schema';
+import type {
+	TDatabaseTransaction,
+	TDonationAlertsAccount,
+	TDonationAlertsDonation
+} from '@db/types';
 
 export async function getDonationAlertsAccount(
 	userId: number,
@@ -42,4 +46,28 @@ export async function deleteDonationAlertsAccount(
 	await transaction
 		.delete(donationAlertsAccountsTable)
 		.where(eq(donationAlertsAccountsTable.userId, userId));
+}
+
+export async function getDonationAlertsDonations(
+	userId: number
+): Promise<TDonationAlertsDonation[]> {
+	return db
+		.select()
+		.from(donationAlertsDonationsTable)
+		.where(eq(donationAlertsDonationsTable.userId, userId));
+}
+
+export async function insertDonationAlertsDonation(
+	donation: typeof donationAlertsDonationsTable.$inferInsert,
+	transaction?: TDatabaseTransaction
+): Promise<TDonationAlertsDonation | null> {
+	const [inserted] = await (transaction ?? db)
+		.insert(donationAlertsDonationsTable)
+		.values(donation)
+		.onConflictDoNothing({
+			target: [donationAlertsDonationsTable.userId, donationAlertsDonationsTable.donationId]
+		})
+		.returning();
+
+	return inserted ?? null;
 }
