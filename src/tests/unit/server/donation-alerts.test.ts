@@ -58,6 +58,34 @@ describe('подключение DonationAlerts', () => {
 		expect(decryptDonationAlertsToken(saved.refreshToken)).toBe('refresh-secret');
 	});
 
+	it('сбрасывает контрольную точку при подключении другого аккаунта', async () => {
+		vi.mocked(exchangeDonationAlertsCode).mockResolvedValue({
+			accessToken: 'access-secret',
+			refreshToken: 'refresh-secret',
+			expiresAt: new Date('2030-01-01')
+		});
+		vi.mocked(getDonationAlertsProfile).mockResolvedValue({ id: '43', name: 'streamer' });
+		vi.mocked(getDonationAlertsAccount).mockResolvedValue({
+			id: 1,
+			userId: 1,
+			accountId: '42',
+			accountName: 'streamer',
+			accessRevoked: false,
+			lastDonationId: '10',
+			accessToken: 'encrypted-access',
+			refreshToken: 'encrypted-refresh',
+			expiresAt: new Date('2030-01-01')
+		});
+
+		await connectDonationAlerts(1, 'code');
+
+		expect(updateDonationAlertsAccount).toHaveBeenCalledWith(
+			1,
+			expect.objectContaining({ accountId: '43', lastDonationId: null }),
+			expect.anything()
+		);
+	});
+
 	it('сохраняет новые токены при временной ошибке получения профиля', async () => {
 		vi.mocked(getDonationAlertsAccount).mockResolvedValue({
 			id: 1,
@@ -65,6 +93,7 @@ describe('подключение DonationAlerts', () => {
 			accountId: '42',
 			accountName: 'streamer',
 			accessRevoked: false,
+			lastDonationId: null,
 			accessToken: encryptDonationAlertsToken('old-access'),
 			refreshToken: encryptDonationAlertsToken('old-refresh'),
 			expiresAt: new Date('2020-01-01')

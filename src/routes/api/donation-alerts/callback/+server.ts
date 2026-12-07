@@ -1,5 +1,6 @@
 import { connectDonationAlerts } from '@server/services/donation-alerts';
 import { isValidOAuthState } from '@server/services/donation-alerts/crypto';
+import { refreshDonationAlertsForUser } from '@server/services/donation-alerts/presence';
 
 import type { RequestHandler } from './$types';
 
@@ -36,6 +37,7 @@ export const GET: RequestHandler = async ({ locals, cookies, url }) => {
 
 	try {
 		await connectDonationAlerts(locals.session.userId, code);
+		refreshDonationAlertsForUser(locals.session.userId);
 	} catch {
 		return authorizationResponse('error');
 	}

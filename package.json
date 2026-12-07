@@ -28,6 +28,7 @@
 		"@lucide/svelte": "1.80.0",
 		"@node-rs/argon2": "2.2.2",
 		"bits-ui": "2.22.0",
+		"centrifuge": "2.8.5",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"react-email": "6.11.17",

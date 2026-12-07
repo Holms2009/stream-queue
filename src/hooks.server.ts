@@ -59,9 +59,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (
 		event.route.id &&
-		!['/api/requests/activate', '/api/requests/change-status', '/api/youtube/title'].includes(
-			event.route.id
-		) &&
+		![
+			'/api/events',
+			'/api/requests/activate',
+			'/api/requests/change-status',
+			'/api/youtube/title'
+		].includes(event.route.id) &&
 		!PUBLIC_ROUTES.has(event.route.id) &&
 		!event.locals.session
 	) {
