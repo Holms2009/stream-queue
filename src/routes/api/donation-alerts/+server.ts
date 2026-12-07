@@ -3,6 +3,7 @@ import {
 	disconnectDonationAlerts,
 	getDonationAlertsConnection
 } from '@server/services/donation-alerts';
+import { refreshDonationAlertsForUser } from '@server/services/donation-alerts/presence';
 
 import type { RequestHandler } from './$types';
 
@@ -25,6 +26,7 @@ export const GET: RequestHandler = withApiRequest(async (_event, session) => {
 
 export const DELETE: RequestHandler = withApiRequest(async (_event, session) => {
 	await disconnectDonationAlerts(session.userId);
+	refreshDonationAlertsForUser(session.userId);
 
 	return new Response(null, { status: 204 });
 });

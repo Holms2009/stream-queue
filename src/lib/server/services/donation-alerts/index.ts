@@ -6,6 +6,7 @@ import {
 	updateDonationAlertsAccount
 } from '@db/actions/donation-alerts';
 import { getUserByID } from '@db/actions/user';
+import type { TDatabaseTransaction } from '@db/types';
 
 import {
 	DonationAlertsError,
@@ -14,6 +15,48 @@ import {
 	refreshDonationAlertsTokens
 } from './api';
 import { decryptDonationAlertsToken, encryptDonationAlertsToken } from './crypto';
+
+async function refreshStoredTokens(
+	userId: number,
+	refreshToken: string,
+	transaction: TDatabaseTransaction
+) {
+	const tokens = await refreshDonationAlertsTokens(refreshToken);
+
+	await updateDonationAlertsAccount(
+		userId,
+		{
+			accessToken: encryptDonationAlertsToken(tokens.accessToken),
+			refreshToken: encryptDonationAlertsToken(tokens.refreshToken),
+			expiresAt: tokens.expiresAt
+		},
+		transaction
+	);
+	return tokens;
+}
+
+export async function getDonationAlertsAccessToken(userId: number, rejectedToken?: string) {
+	return db.transaction(async (transaction) => {
+		await getUserByID(userId, transaction, true);
+		const account = await getDonationAlertsAccount(userId, transaction);
+		if (!account || account.accessRevoked) throw new Error('DonationAlerts не подключён');
+
+		const accessToken = decryptDonationAlertsToken(account.accessToken);
+		if (
+			account.expiresAt.getTime() > Date.now() &&
+			(!rejectedToken || rejectedToken !== accessToken)
+		) {
+			return accessToken;
+		}
+
+		const tokens = await refreshStoredTokens(
+			userId,
+			decryptDonationAlertsToken(account.refreshToken),
+			transaction
+		);
+		return tokens.accessToken;
+	});
+}
 
 export async function connectDonationAlerts(userId: number, code: string) {
 	const tokens = await exchangeDonationAlertsCode(code);
@@ -33,7 +76,11 @@ export async function connectDonationAlerts(userId: number, code: string) {
 		const existing = await getDonationAlertsAccount(userId, transaction);
 
 		if (existing) {
-			await updateDonationAlertsAccount(userId, fields, transaction);
+			await updateDonationAlertsAccount(
+				userId,
+				existing.accountId === profile.id ? fields : { ...fields, lastDonationId: null },
+				transaction
+			);
 		} else {
 			await insertDonationAlertsAccount({ userId, ...fields }, transaction);
 		}
@@ -60,18 +107,9 @@ export async function getDonationAlertsConnection(userId: number) {
 		let refreshToken = decryptDonationAlertsToken(account.refreshToken);
 
 		async function refreshTokens() {
-			const tokens = await refreshDonationAlertsTokens(refreshToken);
+			const tokens = await refreshStoredTokens(userId, refreshToken, transaction);
 			accessToken = tokens.accessToken;
 			refreshToken = tokens.refreshToken;
-			await updateDonationAlertsAccount(
-				userId,
-				{
-					accessToken: encryptDonationAlertsToken(tokens.accessToken),
-					refreshToken: encryptDonationAlertsToken(tokens.refreshToken),
-					expiresAt: tokens.expiresAt
-				},
-				transaction
-			);
 		}
 
 		try {
