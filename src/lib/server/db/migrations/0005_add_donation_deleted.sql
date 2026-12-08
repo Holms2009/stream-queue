@@ -1,0 +1,1 @@
+ALTER TABLE "donation_alerts_donations" ADD COLUMN "isDeleted" boolean DEFAULT false NOT NULL;

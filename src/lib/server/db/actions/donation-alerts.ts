@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { db } from '@db';
 import { donationAlertsAccountsTable, donationAlertsDonationsTable } from '@db/schema';
@@ -54,7 +54,48 @@ export async function getDonationAlertsDonations(
 	return db
 		.select()
 		.from(donationAlertsDonationsTable)
-		.where(eq(donationAlertsDonationsTable.userId, userId));
+		.where(
+			and(
+				eq(donationAlertsDonationsTable.userId, userId),
+				eq(donationAlertsDonationsTable.isDeleted, false)
+			)
+		);
+}
+
+export async function getDonationAlertsDonation(userId: number, donationId: number) {
+	const [donation] = await db
+		.select()
+		.from(donationAlertsDonationsTable)
+		.where(
+			and(
+				eq(donationAlertsDonationsTable.userId, userId),
+				eq(donationAlertsDonationsTable.id, donationId),
+				eq(donationAlertsDonationsTable.isDeleted, false)
+			)
+		);
+
+	return donation ?? null;
+}
+
+export async function updateDonationAlertsDonation(
+	userId: number,
+	donationId: number,
+	fields: Partial<Pick<TDonationAlertsDonation, 'isNew' | 'isDeleted'>>,
+	transaction?: TDatabaseTransaction
+) {
+	const [updated] = await (transaction ?? db)
+		.update(donationAlertsDonationsTable)
+		.set(fields)
+		.where(
+			and(
+				eq(donationAlertsDonationsTable.userId, userId),
+				eq(donationAlertsDonationsTable.id, donationId),
+				eq(donationAlertsDonationsTable.isDeleted, false)
+			)
+		)
+		.returning({ id: donationAlertsDonationsTable.id });
+
+	return Boolean(updated);
 }
 
 export async function insertDonationAlertsDonation(

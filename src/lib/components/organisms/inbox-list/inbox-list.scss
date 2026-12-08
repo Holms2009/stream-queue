@@ -1,0 +1,32 @@
+@use '/src/lib/styles/index' as *;
+
+.inbox-list {
+	padding: 12px 16px;
+	width: 280px;
+	display: flex;
+	flex-direction: column;
+
+	border: 1px solid $COLOR_GRAY_1;
+	border-radius: $RADIUS_MEDIUM;
+
+	&__header {
+		padding-bottom: 8px;
+
+		border-bottom: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__title {
+		@include heading-6;
+	}
+
+	&__items {
+		margin-top: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	&__empty {
+		color: $COLOR_GRAY_2;
+	}
+}

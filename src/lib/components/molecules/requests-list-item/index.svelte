@@ -113,7 +113,7 @@
 				onclick={handleChangeUrgency}
 				{disabled}
 			>
-				<Flag size="100%" />
+				<Flag size={14} />
 
 				{#if data.isUrgent}<span>Срочный</span>{/if}
 			</button>

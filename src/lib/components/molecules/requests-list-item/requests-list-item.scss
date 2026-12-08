@@ -8,8 +8,10 @@
 	display: flex;
 	align-items: center;
 
-	border: 1px solid $COLOR_GRAY_1;
+	background-color: $COLOR_BLACK_1;
+	box-shadow: $SHADOW_LIGHT;
 	border-radius: $RADIUS_SMALL;
+	outline: 1px solid transparent;
 
 	transition:
 		all 0.3s ease,
@@ -21,7 +23,7 @@
 	}
 
 	&:hover {
-		border-color: $COLOR_GRAY_2;
+		outline: 1px solid $COLOR_GRAY_1;
 	}
 
 	&__index {
@@ -65,14 +67,14 @@
 	&__urgent-toggle {
 		@include text-12;
 
-		color: $COLOR_GRAY_2;
+		color: $COLOR_WHITE_3;
 	}
 
 	&__status {
 		opacity: 0.9;
 
 		&.waiting {
-			color: $COLOR_GRAY_1;
+			color: $COLOR_WHITE_3;
 		}
 
 		&.deferred {

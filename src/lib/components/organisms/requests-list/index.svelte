@@ -14,6 +14,7 @@
 	} from '../../../utils/request';
 
 	type Props = {
+		class?: string;
 		requests: DragRequest[];
 		disabled: boolean;
 		dragDisabled: boolean;
@@ -24,6 +25,7 @@
 	};
 
 	let {
+		class: className = '',
 		requests,
 		disabled,
 		dragDisabled,
@@ -83,7 +85,7 @@
 	onDragOver={handleDragOver}
 	onDragEnd={handleDragEnd}
 >
-	<div class="requests-list" aria-label="Очередь заказов">
+	<div class={['requests-list', className]} aria-label="Очередь заказов">
 		{#each items as request, index (request.id)}
 			<div animate:flip={{ duration: 300 }}>
 				<RequestsListItem

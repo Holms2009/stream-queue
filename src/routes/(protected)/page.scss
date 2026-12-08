@@ -17,7 +17,7 @@
 		&-label {
 			@include text-16;
 
-			color: $COLOR_GRAY_2;
+			color: $COLOR_WHITE_3;
 		}
 	}
 
@@ -39,17 +39,6 @@
 	&__card-transition-wrapper {
 		max-width: 100%;
 	}
-
-	&__border {
-		width: 100%;
-		height: 1px;
-
-		background: linear-gradient(to right, transparent, $COLOR_BLUE_1, transparent);
-
-		&_bottom {
-			margin-bottom: 16px;
-		}
-	}
 }
 
 :global {
@@ -57,11 +46,22 @@
 		&__user-menu {
 			position: absolute;
 			top: 20px;
-			right: -46px;
+			left: -46px;
+		}
+
+		&__requests-list {
+			margin-bottom: 12px;
 		}
 
 		&__request-add-form {
 			margin-top: auto;
+		}
+
+		&__inbox-list {
+			position: absolute;
+			top: 20px;
+			bottom: 20px;
+			left: calc(100% + 14px);
 		}
 	}
 }
