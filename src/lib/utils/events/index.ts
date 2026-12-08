@@ -4,6 +4,8 @@ type EventHandler = (data: unknown) => void;
 
 const listeners = new Map<string, Set<EventHandler>>();
 const reconnectListeners = new Set<() => void>();
+const connectListeners = new Set<() => void>();
+let isConnected = false;
 
 export function subscribeToEvent(type: string, handler: EventHandler) {
 	const handlers = listeners.get(type) ?? new Set<EventHandler>();
@@ -25,14 +27,27 @@ export function onEventsReconnect(handler: () => void) {
 	};
 }
 
+export function onEventsConnect(handler: () => void) {
+	connectListeners.add(handler);
+	if (isConnected) handler();
+	return () => {
+		connectListeners.delete(handler);
+	};
+}
+
 export function connectEvents() {
 	const source = new EventSource(resolve('/api/events'));
 	let connected = false;
 
 	source.onopen = () => {
+		isConnected = true;
+		for (const listener of connectListeners) listener();
 		if (connected) for (const listener of reconnectListeners) listener();
 
 		connected = true;
+	};
+	source.onerror = () => {
+		isConnected = false;
 	};
 
 	source.onmessage = (message) => {
@@ -53,5 +68,8 @@ export function connectEvents() {
 		}
 	};
 
-	return () => source.close();
+	return () => {
+		isConnected = false;
+		source.close();
+	};
 }

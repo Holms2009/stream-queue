@@ -5,5 +5,7 @@ export { default as RequestSwitchModal } from './request-switch-modal/index.svel
 
 export { default as ConfirmModal } from './confirm-modal/index.svelte';
 export { default as CreateQueueModal } from './create-queue-modal/index.svelte';
+export { default as MessageLinksModal } from './message-links-modal/index.svelte';
+export { default as ReplaceFormModal } from './replace-form-modal/index.svelte';
 export { default as WidgetLink } from './widget-link/index.svelte';
 export { default as DonationAlertsConnection } from './donation-alerts-connection/index.svelte';

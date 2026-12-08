@@ -48,7 +48,7 @@
 		</DropdownMenu.Trigger>
 
 		<DropdownMenu.Portal>
-			<DropdownMenu.Content class="user-menu__content" side="left" align="start" sideOffset={8}>
+			<DropdownMenu.Content class="user-menu__content" side="right" align="start" sideOffset={8}>
 				<div class="user-menu__profile">
 					{#if user?.avatar}
 						<img class="user-menu__avatar" src={user.avatar} alt="" />
