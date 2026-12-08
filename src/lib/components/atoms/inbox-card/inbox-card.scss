@@ -1,0 +1,116 @@
+@use '/src/lib/styles/index' as *;
+
+.inbox-card {
+	position: relative;
+	padding: 8px 12px;
+
+	background-color: $COLOR_BLACK_1;
+	box-shadow: $SHADOW_LIGHT;
+	border-radius: $RADIUS_SMALL;
+	outline: 1px solid transparent;
+
+	transition: outline 0.3s ease;
+
+	&:hover {
+		outline: 1px solid $COLOR_GRAY_1;
+
+		.inbox-card__message {
+			max-height: max(54px, var(--message-height));
+		}
+
+		.inbox-card__message-wrap::after {
+			opacity: 0;
+		}
+	}
+
+	&__actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	&__message-wrap {
+		position: relative;
+		margin: 8px 0;
+
+		&_truncated::after {
+			content: '...';
+
+			position: absolute;
+			right: 0;
+			bottom: 0;
+
+			width: 100%;
+			height: 18px;
+
+			background: $COLOR_BLACK_1;
+
+			transition: opacity 0.3s ease;
+		}
+	}
+
+	&__message {
+		@include text-14;
+
+		color: $COLOR_WHITE_3;
+
+		margin: 0;
+		max-height: 54px;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		transition: max-height 0.3s ease;
+	}
+
+	&__link {
+		color: $COLOR_BLUE_1;
+	}
+
+	&__provider-icon {
+		position: absolute;
+		top: -6px;
+		left: -6px;
+		overflow: hidden;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+
+	&__footer {
+		padding-top: 8px;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 8px;
+
+		border-top: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__user-name,
+	&__amount {
+		@include text-14;
+
+		color: $COLOR_WHITE_3;
+	}
+
+	&__user-name {
+		max-width: 60%;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		overflow: hidden;
+	}
+}
+
+:global {
+	.inbox-card {
+		& &__action {
+			&_create {
+				color: $COLOR_BLUE_1;
+			}
+
+			&_delete {
+				color: $COLOR_RED_1;
+			}
+		}
+	}
+}

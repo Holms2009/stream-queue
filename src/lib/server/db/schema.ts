@@ -61,6 +61,8 @@ export const donationAlertsDonationsTable = pgTable(
 		message: text().notNull(),
 		amount: numeric().notNull(),
 		currency: text().notNull(),
+		isNew: boolean().default(true).notNull(),
+		isDeleted: boolean().default(false).notNull(),
 		createdAt: text().notNull()
 	},
 	(table) => [

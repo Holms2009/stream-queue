@@ -5,8 +5,9 @@ $COLOR_WHITE_2: #e1e1e1;
 $COLOR_WHITE_3: #d6d6d6;
 $COLOR_BLACK_1: #202020;
 $COLOR_BLACK_2: #292929;
-$COLOR_GRAY_1: #6b6b6b;
-$COLOR_GRAY_2: #a3a3a3;
+$COLOR_GRAY_1: #414141;
+$COLOR_GRAY_2: #6b6b6b;
+$COLOR_GRAY_3: #929292;
 
 $COLOR_BLUE_1: #1288bb;
 $COLOR_BLUE_1_HOVER: oklch(from #{$COLOR_BLUE_1} calc(l + 0.068) c h);
@@ -32,6 +33,10 @@ $SHADOW_FLOATING:
 $SHADOW_BASIC:
 	0 0 0 1px rgba($COLOR_GRAY_2, 0.15),
 	0 8px 24px rgba(0, 0, 0, 0.45);
+
+$SHADOW_LIGHT:
+	0 0 0 1px rgba($COLOR_GRAY_2, 0.15),
+	0 4px 14px rgba(0, 0, 0, 0.45);
 
 //Breakpoints
 

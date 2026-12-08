@@ -11,7 +11,7 @@
 		EmptyRequestCard,
 		RequestSwitchModal
 	} from '@molecules';
-	import { RequestAddForm, RequestsList, UserMenu } from '@organisms';
+	import { InboxList, RequestAddForm, RequestsList, UserMenu } from '@organisms';
 	import type { RequestStatus } from '@server/request';
 
 	import { getVerbForm } from '../../lib/utils';
@@ -204,8 +204,8 @@
 		</div>
 	</div>
 
-	<div class="main__border"></div>
 	<RequestsList
+		class="main__requests-list"
 		requests={queueRequests}
 		disabled={creatingQueue || requestQueue.interactionDisabled}
 		dragDisabled={creatingQueue || requestQueue.dragDisabled}
@@ -214,7 +214,6 @@
 		onChangeStatus={handleChangeRequestStatus}
 		onChangeUrgency={handleChangeUrgency}
 	/>
-	<div class="main__border main__border_bottom"></div>
 
 	<RequestAddForm class="main__request-add-form" queueId={data.queue.id} />
 
@@ -233,6 +232,7 @@
 		onConfirm={() => pendingConfirmation?.()}
 		onClose={() => (pendingConfirmation = null)}
 	/>
+	<InboxList class="main__inbox-list" donations={data.donations} queueId={data.queue.id} />
 </section>
 
 <style lang="scss">

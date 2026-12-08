@@ -1,0 +1,13 @@
+.replace-form-modal {
+	&__buttons {
+		margin-top: 20px;
+		display: flex;
+		gap: 8px;
+	}
+}
+
+:global {
+	.replace-form-modal__button {
+		width: 100% !important;
+	}
+}

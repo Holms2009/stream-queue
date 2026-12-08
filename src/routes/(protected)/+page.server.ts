@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { resolve } from '$app/paths';
 
+import { getDonationAlertsDonations } from '@db/actions/donation-alerts';
 import { getLatestQueueWithRequests } from '@db/actions/queue';
 import { createRequest } from '@server/request';
 
@@ -10,14 +11,18 @@ import type { AppErrors } from '../../lib/utils/errors';
 import { createRequestSchema, requestIdSchema } from '../../lib/utils/request/validation';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, depends }) => {
 	if (!locals.session) redirect(303, resolve('/login'));
+	depends('app:donations');
 
-	const data = await getLatestQueueWithRequests(locals.session.userId);
+	const [data, donations] = await Promise.all([
+		getLatestQueueWithRequests(locals.session.userId),
+		getDonationAlertsDonations(locals.session.userId)
+	]);
 
 	if (!data) error(500, 'Не удалось найти очередь');
 
-	return data;
+	return { ...data, donations };
 };
 
 export const actions = {
