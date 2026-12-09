@@ -1,6 +1,8 @@
 <script lang="ts">
 	import daIcon from '@assets/svg/donationalerts.svg';
 	import { ListPlus, Trash } from '@lucide/svelte';
+	import { cubicIn, elasticOut } from 'svelte/easing';
+	import { fly } from 'svelte/transition';
 
 	import { IconButton } from '@atoms';
 	import { getMessageParts, type MessageLink } from '@utils/inbox';
@@ -8,7 +10,13 @@
 	import { getYouTubeVideoId } from '@utils/youtube';
 
 	type Props = {
-		data: { username: string; amount: string; currency: string; message: string };
+		data: {
+			username: string;
+			amount: string;
+			currency: string;
+			message: string;
+			donationTime: string;
+		};
 		onCreate: (links: MessageLink[]) => void;
 		onDelete: () => void;
 	};
@@ -64,25 +72,40 @@
 
 		return () => observer.disconnect();
 	});
+
+	function formatDonationDate(createdAt: string): string {
+		const [date, time] = createdAt.split(' ');
+		const [year, month, day] = date.split('-');
+
+		return `${day}.${month}.${year} ${time.slice(0, 5)}`;
+	}
 </script>
 
-<div class="inbox-card" style:--message-height="{messageHeight}px">
-	<div class="inbox-card__actions">
-		<IconButton
-			class="inbox-card__action inbox-card__action_create"
-			onclick={() => onCreate(links)}
-			disabled={loadingTitles}
-			tooltip="Создать заказ"
-		>
-			<ListPlus size="100%" />
-		</IconButton>
-		<IconButton
-			class="inbox-card__action inbox-card__action_delete"
-			onclick={onDelete}
-			tooltip="Удалить"
-		>
-			<Trash size="100%" />
-		</IconButton>
+<div
+	class="inbox-card"
+	style:--message-height="{messageHeight}px"
+	in:fly={{ x: -10, opacity: 1, easing: elasticOut, duration: 1000 }}
+	out:fly={{ x: -10, opacity: 0, easing: cubicIn, duration: 200 }}
+>
+	<div class="inbox-card__header">
+		<span class="inbox-card__time">{formatDonationDate(data.donationTime)}</span>
+		<div class="inbox-card__actions">
+			<IconButton
+				class="inbox-card__action inbox-card__action_create"
+				onclick={() => onCreate(links)}
+				disabled={loadingTitles}
+				tooltip="Создать заказ"
+			>
+				<ListPlus size="100%" />
+			</IconButton>
+			<IconButton
+				class="inbox-card__action inbox-card__action_delete"
+				onclick={onDelete}
+				tooltip="Удалить"
+			>
+				<Trash size="100%" />
+			</IconButton>
+		</div>
 	</div>
 	{#if data.message}
 		<div class="inbox-card__message-wrap" class:inbox-card__message-wrap_truncated={isTruncated}>
