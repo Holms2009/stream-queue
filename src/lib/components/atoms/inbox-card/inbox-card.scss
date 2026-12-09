@@ -23,6 +23,19 @@
 		}
 	}
 
+	&__header {
+		padding-left: 8px;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	&__time {
+		@include text-12;
+
+		color: $COLOR_GRAY_2;
+	}
+
 	&__actions {
 		display: flex;
 		justify-content: flex-end;

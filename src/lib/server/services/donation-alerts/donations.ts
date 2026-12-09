@@ -56,7 +56,7 @@ async function saveDonation(userId: number, accountId: string, donation: Donatio
 				message: donation.message ?? '',
 				amount: String(donation.amount),
 				currency: donation.currency,
-				createdAt: donation.created_at
+				donationTime: donation.created_at
 			},
 			transaction
 		);
@@ -100,6 +100,8 @@ export async function startDonationAlertsDonations(
 	let work: Promise<void> = Promise.resolve();
 
 	async function save(donation: Donation) {
+		if (!donation.message?.trim()) return null;
+
 		const inserted = await saveDonation(userId, profile.id, donation);
 		if (inserted) onDonation(inserted);
 		return inserted;
@@ -146,6 +148,7 @@ export async function startDonationAlertsDonations(
 
 			page++;
 		}
+
 		if (stopped) return;
 		if (checkpoint && !found) {
 			throw new Error('Контрольный донат не найден в истории DonationAlerts');
@@ -160,6 +163,7 @@ export async function startDonationAlertsDonations(
 		work = work.then(operation).catch((error: unknown) => {
 			console.error('Ошибка обработки донатов DonationAlerts:', error);
 			synced = false;
+
 			if (!stopped && !retry) {
 				retry = setTimeout(() => {
 					retry = undefined;
@@ -195,7 +199,9 @@ export async function startDonationAlertsDonations(
 			enqueue(async () => {
 				const donation = donationSchema.parse(data);
 				const inserted = await save(donation);
-				if (inserted && synced) await updateCheckpoint(userId, profile.id, String(donation.id));
+				if (synced && (inserted || !donation.message?.trim())) {
+					await updateCheckpoint(userId, profile.id, String(donation.id));
+				}
 			});
 		}
 	});

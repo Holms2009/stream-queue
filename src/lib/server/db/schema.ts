@@ -63,7 +63,8 @@ export const donationAlertsDonationsTable = pgTable(
 		currency: text().notNull(),
 		isNew: boolean().default(true).notNull(),
 		isDeleted: boolean().default(false).notNull(),
-		createdAt: text().notNull()
+		donationTime: text().notNull(),
+		createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow()
 	},
 	(table) => [
 		uniqueIndex('donation_alerts_donations_user_id_donation_id_idx').on(
