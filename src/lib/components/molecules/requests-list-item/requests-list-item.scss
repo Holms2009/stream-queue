@@ -8,8 +8,10 @@
 	display: flex;
 	align-items: center;
 
-	border: 1px solid $COLOR_GRAY_1;
+	background-color: $COLOR_BLACK_1;
+	box-shadow: $SHADOW_LIGHT;
 	border-radius: $RADIUS_SMALL;
+	outline: 1px solid transparent;
 
 	transition:
 		all 0.3s ease,
@@ -21,7 +23,7 @@
 	}
 
 	&:hover {
-		border-color: $COLOR_GRAY_2;
+		outline: 1px solid $COLOR_GRAY_1;
 	}
 
 	&__index {
@@ -58,10 +60,6 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-
-		&:is(a) {
-			text-underline-offset: 4px;
-		}
 	}
 
 	&__author,
@@ -69,14 +67,14 @@
 	&__urgent-toggle {
 		@include text-12;
 
-		color: $COLOR_GRAY_2;
+		color: $COLOR_WHITE_3;
 	}
 
 	&__status {
 		opacity: 0.9;
 
 		&.waiting {
-			color: $COLOR_GRAY_1;
+			color: $COLOR_WHITE_3;
 		}
 
 		&.deferred {
@@ -110,73 +108,20 @@
 		margin-left: auto;
 		display: flex;
 		align-items: center;
+		gap: 10px;
 	}
+}
 
-	&__position-btns {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-
-	&__move {
-		padding: 0;
-		width: 20px;
-		height: 20px;
-
-		color: $COLOR_GRAY_2;
-
-		background: unset;
-		border: none;
-
-		cursor: pointer;
-	}
-
-	&__button {
-		@include text-12;
-
-		margin-left: 8px;
-		padding: 4px;
-		width: 30px;
-		height: 30px;
-
-		color: $COLOR_GRAY_2;
-
-		background: unset;
-		border: none;
-		border-radius: 50px;
-
-		transition: all 0.3s ease;
-		cursor: pointer;
-
-		&:hover {
-			color: $COLOR_WHITE_3;
-		}
-
-		&:active {
-			scale: 0.95;
-		}
-
-		&_activate {
-			color: $COLOR_BLUE_1;
-
-			&:hover {
-				color: $COLOR_BLUE_1_HOVER;
+:global {
+	.requests-list-item {
+		& &__button {
+			&_activate {
+				color: $COLOR_BLUE_1;
 			}
-		}
 
-		&_remove {
-			color: $COLOR_RED_1;
-
-			&:hover {
-				color: $COLOR_RED_1_HOVER;
+			&_remove {
+				color: $COLOR_RED_1;
 			}
-		}
-
-		&:disabled {
-			color: $COLOR_GRAY_1 !important;
-
-			pointer-events: none;
-			cursor: default;
 		}
 	}
 }

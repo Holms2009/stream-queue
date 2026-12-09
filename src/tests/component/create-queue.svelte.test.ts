@@ -6,6 +6,11 @@ import { refreshAll } from '$app/navigation';
 import QueuePage from '../../routes/(protected)/+page.svelte';
 import { QUEUE } from '../mock/queue';
 
+vi.mock(import('../../lib/utils/inbox/api'), async (importOriginal) => ({
+	...(await importOriginal()),
+	getVideoTitle: vi.fn().mockResolvedValue(null)
+}));
+
 vi.mock('$app/navigation', () => ({
 	refreshAll: vi.fn(),
 	afterNavigate: vi.fn(),
@@ -29,7 +34,12 @@ const warning = 'В текущей очереди остались незаве�
 
 function renderPage(requests: Request[]) {
 	return render(QueuePage, {
-		data: { user: null, queue: { id: 1, createdAt: QUEUE.newerDate }, requests: requests.map((request) => ({ ...request, isUrgent: false })) },
+		data: {
+			user: null,
+			donations: [],
+			queue: { id: 1, createdAt: QUEUE.newerDate },
+			requests: requests.map((request) => ({ ...request, isUrgent: false }))
+		},
 		params: {},
 		form: null
 	});
@@ -37,13 +47,16 @@ function renderPage(requests: Request[]) {
 
 async function openMenu(screen: ReturnType<typeof renderPage>) {
 	await screen.getByRole('button', { name: 'Меню пользователя' }).click();
+
 	return screen.getByRole('menuitem', { name: 'Новая очередь' });
 }
 
 beforeEach(() => {
+	document.body.style.paddingLeft = '46px';
 	vi.mocked(refreshAll).mockResolvedValue(undefined);
 });
 afterEach(() => {
+	document.body.style.removeProperty('padding-left');
 	vi.restoreAllMocks();
 	vi.clearAllMocks();
 	vi.unstubAllGlobals();
@@ -78,7 +91,7 @@ describe('создание новой очереди на странице', () 
 		await (await openMenu(screen)).click();
 		await screen.getByRole('button', { name: 'Отмена' }).click();
 		await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalledWith('/api/queues', expect.anything());
 	});
 	it('блокирует пункт во время запроса и обновляет данные после успеха', async () => {
 		let resolve!: (response: Response) => void;

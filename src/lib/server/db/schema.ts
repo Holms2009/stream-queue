@@ -2,9 +2,11 @@ import {
 	boolean,
 	index,
 	integer,
+	numeric,
 	pgTable,
 	text,
 	timestamp,
+	uniqueIndex,
 	uuid,
 	varchar
 } from 'drizzle-orm/pg-core';
@@ -43,8 +45,34 @@ export const donationAlertsAccountsTable = pgTable('donation_alerts_accounts', {
 	accessToken: text().notNull(),
 	refreshToken: text().notNull(),
 	expiresAt: timestamp('expiresAt', { withTimezone: true }).notNull(),
-	accessRevoked: boolean().default(false).notNull()
+	accessRevoked: boolean().default(false).notNull(),
+	lastDonationId: text()
 });
+
+export const donationAlertsDonationsTable = pgTable(
+	'donation_alerts_donations',
+	{
+		id: integer().primaryKey().generatedAlwaysAsIdentity(),
+		userId: integer()
+			.references(() => usersTable.id, { onDelete: 'cascade' })
+			.notNull(),
+		donationId: text().notNull(),
+		username: text().notNull(),
+		message: text().notNull(),
+		amount: numeric().notNull(),
+		currency: text().notNull(),
+		isNew: boolean().default(true).notNull(),
+		isDeleted: boolean().default(false).notNull(),
+		donationTime: text().notNull(),
+		createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow()
+	},
+	(table) => [
+		uniqueIndex('donation_alerts_donations_user_id_donation_id_idx').on(
+			table.userId,
+			table.donationId
+		)
+	]
+);
 
 export const widgetKeysTable = pgTable('widget_keys', {
 	id: integer().primaryKey().generatedAlwaysAsIdentity(),

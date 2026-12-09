@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Check, Copy, Tags, Volleyball } from '@lucide/svelte';
 
-	import { Button } from '@atoms';
+	import { Button, IconButton } from '@atoms';
 	import type { TRequest } from '@server/db/types';
 
 	import { copyToClipboard } from '../../../utils';
@@ -53,22 +53,22 @@
 		<Volleyball class="active-request-card__icon" size={20} />
 		<h6 class="active-request-card__label">Сейчас выполняется</h6>
 		<div class="active-request-card__actions">
-			<button
-				class="active-request-card__action tooltip tooltip_bottom"
-				data-tooltip="Копировать ссылку"
+			<IconButton
+				class="active-request-card__action"
+				tooltip="Копировать ссылку"
 				onclick={handleCopyUrl}
 				disabled={!data.url}
 			>
 				<Tags size="100%" />
-			</button>
-			<button
-				class="active-request-card__action tooltip tooltip_bottom"
-				data-tooltip="Копировать название"
+			</IconButton>
+			<IconButton
+				class="active-request-card__action"
+				tooltip="Копировать название"
 				onclick={handleCopyTitle}
 				disabled={data.title === data.url}
 			>
 				<Copy size="100%" />
-			</button>
+			</IconButton>
 		</div>
 	</div>
 	{#if data.url}

@@ -18,28 +18,13 @@
 
 		border-bottom: 1px solid $COLOR_GRAY_1;
 	}
+}
 
-	&__button {
-		margin-left: 8px;
-		padding: 0;
-		width: 20px;
-		height: 20px;
-		flex-shrink: 0;
-
-		color: $COLOR_BLUE_1;
-
-		background: none;
-		border: none;
-
-		transition: all 0.3s ease;
-		cursor: pointer;
-
-		&:hover {
-			color: $COLOR_BLUE_1_HOVER;
-		}
-
-		&:active {
-			transform: scale(0.95);
+:global {
+	.widget-link {
+		& &__button {
+			margin-left: 8px;
+			color: $COLOR_BLUE_1;
 		}
 	}
 }

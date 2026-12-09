@@ -1,0 +1,1 @@
+ALTER TABLE "donation_alerts_donations" ADD COLUMN "isNew" boolean DEFAULT true NOT NULL;

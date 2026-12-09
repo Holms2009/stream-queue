@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 
+	import { IconButton } from '@atoms';
 	import { copyToClipboard } from '@utils';
 	import { notifyError, notifySuccess } from '@utils/notifications';
 	import { issueWidgetKey } from '@utils/widget/api';
@@ -22,10 +23,7 @@
 	let pending = $state(false);
 	let url = $derived(
 		currentToken
-			? new URL(
-					resolve(widgetRoutes[widgetType], { token: currentToken }),
-					page.url.origin
-				).href
+			? new URL(resolve(widgetRoutes[widgetType], { token: currentToken }), page.url.origin).href
 			: ''
 	);
 
@@ -58,27 +56,23 @@
 	<span class="widget-link__url">{url || 'Ссылка не выпущена'}</span>
 
 	{#if currentToken}
-		<button
-			class="widget-link__button tooltip tooltip_top"
-			onclick={handleCopy}
-			data-tooltip="Скопировать ссылку"
-		>
+		<IconButton class="widget-link__button" onclick={handleCopy} tooltip="Скопировать ссылку">
 			<Copy size="100%" />
-		</button>
+		</IconButton>
 	{/if}
 
-	<button
-		class="widget-link__button tooltip tooltip_top"
+	<IconButton
+		class="widget-link__button"
 		onclick={handleIssue}
 		disabled={pending}
-		data-tooltip={currentToken ? 'Перевыпустить ссылку' : 'Создать ссылку'}
+		tooltip={currentToken ? 'Перевыпустить ссылку' : 'Создать ссылку'}
 	>
 		{#if currentToken}
 			<RefreshCcwDot size="100%" />
 		{:else}
 			<SquareArrowUpExit size="100%" />
 		{/if}
-	</button>
+	</IconButton>
 </div>
 
 <style lang="scss">

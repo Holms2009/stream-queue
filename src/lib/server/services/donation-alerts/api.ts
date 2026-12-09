@@ -7,6 +7,23 @@ import {
 const BASE_URL = 'https://www.donationalerts.com';
 const SCOPES = 'oauth-user-show oauth-donation-index oauth-donation-subscribe';
 
+let requests: Promise<void> = Promise.resolve();
+let lastRequestAt = 0;
+
+async function request(url: URL, init: RequestInit) {
+	const scheduled = requests.then(async () => {
+		const delay = Math.max(0, 1100 - (Date.now() - lastRequestAt));
+		if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+		lastRequestAt = Date.now();
+		return fetch(url, { ...init, signal: AbortSignal.timeout(10000) });
+	});
+	requests = scheduled.then(
+		() => undefined,
+		() => undefined
+	);
+	return scheduled;
+}
+
 type Tokens = { accessToken: string; refreshToken: string; expiresAt: Date };
 
 export class DonationAlertsError extends Error {
@@ -55,11 +72,10 @@ async function requestTokens(
 	oldRefreshToken?: string
 ): Promise<Tokens> {
 	const { clientId, clientSecret } = getOAuthConfig();
-	const response = await fetch(new URL('/oauth/token', BASE_URL), {
+	const response = await request(new URL('/oauth/token', BASE_URL), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 		body: new URLSearchParams({ ...params, client_id: clientId, client_secret: clientSecret }),
-		signal: AbortSignal.timeout(10000),
 		redirect: 'error'
 	});
 	const data: unknown = await response.json();
@@ -115,10 +131,11 @@ export function refreshDonationAlertsTokens(refreshToken: string) {
 	);
 }
 
-export async function getDonationAlertsProfile(accessToken: string) {
-	const response = await fetch(new URL('/api/v1/user/oauth', BASE_URL), {
+export async function getDonationAlertsProfile(
+	accessToken: string
+): Promise<{ id: string; name: string; socketConnectionToken?: string }> {
+	const response = await request(new URL('/api/v1/user/oauth', BASE_URL), {
 		headers: { Authorization: `Bearer ${accessToken}` },
-		signal: AbortSignal.timeout(10000),
 		redirect: 'error'
 	});
 
@@ -140,5 +157,37 @@ export async function getDonationAlertsProfile(accessToken: string) {
 		throw new Error('Некорректный ответ DonationAlerts');
 	}
 
-	return { id: String(result.data.id), name: result.data.name };
+	return {
+		id: String(result.data.id),
+		name: result.data.name,
+		socketConnectionToken:
+			'socket_connection_token' in result.data &&
+			typeof result.data.socket_connection_token === 'string'
+				? result.data.socket_connection_token
+				: undefined
+	};
+}
+
+export async function requestDonationAlertsApi(
+	path: string,
+	accessToken: string,
+	options: { page?: number; body?: unknown } = {}
+): Promise<unknown> {
+	const url = new URL(`/api/v1/${path}`, BASE_URL);
+
+	if (options.page !== undefined) url.searchParams.set('page', String(options.page));
+
+	const response = await request(url, {
+		method: options.body === undefined ? 'GET' : 'POST',
+		headers: {
+			Authorization: `Bearer ${accessToken}`,
+			...(options.body === undefined ? {} : { 'Content-Type': 'application/json' })
+		},
+		body: options.body === undefined ? undefined : JSON.stringify(options.body),
+		redirect: 'error'
+	});
+
+	if (!response.ok) throw new DonationAlertsError(response.status);
+
+	return response.json();
 }

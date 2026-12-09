@@ -8,6 +8,11 @@ import { changeRequestUrgency, moveRequest, updateRequestStatuses } from '../../
 import QueuePage from '../../routes/(protected)/+page.svelte';
 import { QUEUE } from '../mock/queue';
 
+vi.mock(import('../../lib/utils/inbox/api'), async (importOriginal) => ({
+	...(await importOriginal()),
+	getVideoTitle: vi.fn().mockResolvedValue(null)
+}));
+
 vi.mock('../../lib/utils/request/api', () => ({
 	activateRequest: vi.fn(),
 	changeRequestStatus: vi.fn(),
@@ -75,7 +80,7 @@ const requests = [
 
 function renderPage() {
 	return render(QueuePage, {
-		data: { user: null, queue: { id: 1, createdAt: QUEUE.newerDate }, requests },
+		data: { user: null, donations: [], queue: { id: 1, createdAt: QUEUE.newerDate }, requests },
 		params: {},
 		form: null
 	});
@@ -138,7 +143,7 @@ describe('перемещение заказов на странице', () => {
 		const request = pending<void>();
 		vi.mocked(updateRequestStatuses).mockReturnValue(request.promise);
 		const screen = render(QueuePage, {
-			data: { user: null, queue: { id: 1, createdAt: QUEUE.newerDate }, requests: QUEUE.pageRequests.map((item) => ({ ...item, isUrgent: false })) },
+			data: { user: null, donations: [], queue: { id: 1, createdAt: QUEUE.newerDate }, requests: QUEUE.pageRequests.map((item) => ({ ...item, isUrgent: false })) },
 			params: {}, form: null
 		});
 		await userEvent.click(document.querySelector(
