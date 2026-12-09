@@ -50,6 +50,13 @@
       "when": 1796731885678,
       "tag": "0006_add_donation_is_new",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796829952650,
+      "tag": "0007_split_donation_times",
+      "breakpoints": true
     }
   ]
 }

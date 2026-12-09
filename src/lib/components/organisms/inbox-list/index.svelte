@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { flip } from 'svelte/animate';
 
 	import { invalidate, refreshAll } from '$app/navigation';
 
@@ -173,15 +174,17 @@
 	{#if items.length}
 		<div class="inbox-list__items">
 			{#each items as donation (donation.id)}
-				<InboxCard
-					data={donation}
-					onCreate={(foundLinks) => handleCreate(donation, foundLinks)}
-					onDelete={() => (pendingDelete = donation)}
-				/>
+				<div animate:flip={{ duration: 300 }}>
+					<InboxCard
+						data={donation}
+						onCreate={(foundLinks) => handleCreate(donation, foundLinks)}
+						onDelete={() => (pendingDelete = donation)}
+					/>
+				</div>
 			{/each}
 		</div>
 	{:else}
-		<p class="inbox-list__empty">Пока нет донатов или сообщений</p>
+		<p class="inbox-list__empty">Пока нет донатов или&nbsp;сообщений</p>
 	{/if}
 </aside>
 
