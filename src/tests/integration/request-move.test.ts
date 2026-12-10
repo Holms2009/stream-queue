@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DATABASE_URL } from '$app/env/private';
 import { db } from '@db';
 import { queuesTable, requestsTable, usersTable } from '@db/schema';
-import { changeRequestStatus, changeRequestUrgency, moveRequest } from '@server/request';
-import { getNextRequestPosition } from '../../lib/utils/request';
+import { changeRequestStatus, changeRequestUrgency, moveRequest, updateRequestStatuses } from '@server/request';
+import { getNextRequestPosition, getRequestStatusChange, sortQueueRequests } from '../../lib/utils/request';
 import { REGISTRATION } from '../mock/registration';
 
 describe('сохранение порядка заказов', () => {
@@ -88,6 +88,15 @@ describe('сохранение порядка заказов', () => {
 		expect(await changeRequestStatus({
 			userId: userIds[0], queueId, requestId: ids[2], status: 'waiting', position
 		})).toEqual({ success: true });
+		const [returned] = await db.select().from(requestsTable).where(eq(requestsTable.id, ids[2]));
+		expect([returned.status, returned.isUrgent, returned.position]).toEqual(['waiting', true, 2]);
+	});
+	it('возвращает срочный заказ из истории в конец срочных ожидающих', async () => {
+		expect(await changeRequestUrgency(userIds[0], queueId, ids[0], true)).toBe(true);
+		await db.update(requestsTable).set({ status: 'completed', position: 1, isUrgent: true }).where(eq(requestsTable.id, ids[2]));
+		const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
+		const change = getRequestStatusChange({ requests: rows, queueRequests: sortQueueRequests(rows), requestId: ids[2], status: 'waiting' });
+		expect(await updateRequestStatuses(userIds[0], queueId, [change])).toBe(true);
 		const [returned] = await db.select().from(requestsTable).where(eq(requestsTable.id, ids[2]));
 		expect([returned.status, returned.isUrgent, returned.position]).toEqual(['waiting', true, 2]);
 	});
