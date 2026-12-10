@@ -27,7 +27,7 @@
 	&__message {
 		@include text-14;
 
-		color: $COLOR_GRAY_2;
+		color: $COLOR_GRAY_3;
 	}
 
 	&__action,
@@ -77,13 +77,21 @@
 		animation: notification-progress linear forwards;
 	}
 
-	&_success &__progress { background: $COLOR_GREEN_1; }
-	&_warning &__progress { background: $COLOR_PURPLE_1; }
-	&_error &__progress { background: $COLOR_RED_1; }
+	&_success &__progress {
+		background: $COLOR_GREEN_1;
+	}
+	&_warning &__progress {
+		background: $COLOR_PURPLE_1;
+	}
+	&_error &__progress {
+		background: $COLOR_RED_1;
+	}
 }
 
 @keyframes notification-progress {
-	to { transform: scaleX(0); }
+	to {
+		transform: scaleX(0);
+	}
 }
 
 :global {

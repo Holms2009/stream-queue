@@ -80,6 +80,14 @@
 		&.deferred {
 			color: $COLOR_BLUE_1;
 		}
+
+		&.deleted {
+			color: $COLOR_RED_1;
+		}
+
+		&.completed {
+			color: $COLOR_GREEN_1;
+		}
 	}
 
 	&__urgent-toggle {
@@ -97,6 +105,11 @@
 
 		* {
 			flex-shrink: 0;
+		}
+
+		&:disabled {
+			pointer-events: none;
+			cursor: default;
 		}
 	}
 

@@ -12,7 +12,11 @@ import {
 import type { requestsTable } from '@db/schema';
 
 import type { AppErrors } from '../utils/errors';
-import { moveRequest as reorderRequests, sameRequestGroup } from '../utils/request';
+import {
+	getNextHistoryPosition,
+	moveRequest as reorderRequests,
+	sameRequestGroup
+} from '../utils/request';
 import type { CreateRequestData, updateRequestStatusesSchema } from '../utils/request/validation';
 import { createRequestSchema, requestPositionSchema } from '../utils/request/validation';
 
@@ -30,10 +34,15 @@ export async function updateRequestStatuses(
 			if (!(await getRequest(change.requestId, queue.id, transaction))) return false;
 		}
 		for (const change of changes) {
-			await updateRequest(change.requestId, {
-				status: change.status,
-				position: change.position ?? null
-			}, transaction);
+			const historyPosition =
+				change.status === 'completed' || change.status === 'deleted'
+					? getNextHistoryPosition(await getQueueRequests(userId, queueId, transaction))
+					: (change.position ?? null);
+			await updateRequest(
+				change.requestId,
+				{ status: change.status, position: historyPosition },
+				transaction
+			);
 		}
 		return true;
 	});
@@ -208,7 +217,11 @@ async function changeStatusInQueue(
 
 		if (!selected) return false;
 
-		await updateRequest(selected.id, { status, position }, transaction);
+		const nextPosition =
+			status === 'completed' || status === 'deleted'
+				? getNextHistoryPosition(await getQueueRequests(userId, queueId, transaction))
+				: position;
+		await updateRequest(selected.id, { status, position: nextPosition }, transaction);
 
 		return true;
 	});
@@ -235,7 +248,7 @@ async function activateRequestInQueue(
 			const position =
 				activeRequestStatus === 'deferred'
 					? ((await getLastRequestPosition(queue.id, 'deferred', transaction)) ?? 0) + 1
-					: null;
+					: getNextHistoryPosition(await getQueueRequests(userId, queueId, transaction));
 			await updateRequest(active.id, { status: activeRequestStatus, position }, transaction);
 		}
 

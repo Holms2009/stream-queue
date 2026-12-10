@@ -1,4 +1,14 @@
+export type TInboxMessage = {
+	id: number;
+	provider: 'donation-alerts';
+	username: string;
+	message: string;
+	time: string;
+	isNew: boolean;
+	donation?: { amount: string; currency: string };
+};
 export type MessageLink = { url: string; title: string | null };
+export type MessageRequestLink = MessageLink & { isUrgent: boolean };
 export type MessagePart = { type: 'text'; value: string } | { type: 'link'; value: string };
 
 export function getMessageParts(message: string): MessagePart[] {

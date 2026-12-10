@@ -23,6 +23,20 @@
 		}
 	}
 
+	&_new::after {
+		content: '';
+		position: absolute;
+
+		top: 0;
+		right: -8px;
+
+		width: 2px;
+		height: 100%;
+
+		background-color: $COLOR_BLUE_1;
+		border-radius: 1px;
+	}
+
 	&__header {
 		padding-left: 8px;
 		display: flex;

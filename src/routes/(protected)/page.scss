@@ -26,6 +26,34 @@
 		gap: 8px;
 	}
 
+	&__tabs {
+		display: flex;
+		gap: 16px;
+	}
+
+	&__tab {
+		@include text-16;
+
+		padding: 0;
+
+		color: $COLOR_WHITE_1;
+
+		background: none;
+		border: none;
+
+		transition: all 0.3s ease;
+		cursor: pointer;
+
+		&:not(&_active):hover {
+			color: $COLOR_WHITE_3;
+		}
+
+		&_active {
+			color: $COLOR_BLUE_1;
+			cursor: default;
+		}
+	}
+
 	&__card-wrapper {
 		width: 100%;
 		display: grid;

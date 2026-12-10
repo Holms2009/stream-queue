@@ -70,7 +70,7 @@ describe('переключение заказа в БД', () => {
 			const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
 			expect(rows.find((row) => row.id === activeId)).toMatchObject({
 				status: activeRequestStatus,
-				position: activeRequestStatus === 'deferred' ? QUEUE.deferredPosition + 1 : null
+				position: activeRequestStatus === 'deferred' ? QUEUE.deferredPosition + 1 : 1
 			});
 			expect(rows.find((row) => row.id === selectedId)).toMatchObject({
 				status: 'active',
@@ -78,6 +78,15 @@ describe('переключение заказа в БД', () => {
 			});
 		}
 	);
+	it('назначает общие последовательные позиции завершённым и удалённым заказам', async () => {
+		expect(await updateRequestStatuses(userId, queueId, [
+			{ requestId: activeId, status: 'completed', position: null },
+			{ requestId: selectedId, status: 'deleted', position: null }
+		])).toBe(true);
+		const rows = await db.select().from(requestsTable).where(eq(requestsTable.queueId, queueId));
+		expect(rows.find((row) => row.id === activeId)).toMatchObject({ status: 'completed', position: 1 });
+		expect(rows.find((row) => row.id === selectedId)).toMatchObject({ status: 'deleted', position: 2 });
+	});
 	it('откатывает изменение активного заказа при ошибке включения выбранного', async () => {
 		const original = requestActions.updateRequest;
 		vi.spyOn(requestActions, 'updateRequest').mockImplementation(async (...args) => {
