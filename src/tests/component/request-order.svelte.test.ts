@@ -154,7 +154,7 @@ describe('перемещение заказов на странице', () => {
 		expect(updateRequestStatuses).toHaveBeenCalledExactlyOnceWith({
 			queueId: 1,
 			changes: [
-				{ requestId: 2, status: 'completed', position: null },
+				{ requestId: 2, status: 'completed', position: 1 },
 				{ requestId: 3, status: 'active', position: null }
 			]
 		});

@@ -29,7 +29,9 @@ export function getRequestStatusChange({
 	const position =
 		status === 'waiting' || status === 'deferred'
 			? getNextRequestPosition(queueRequests, status, request?.isUrgent)
-			: null;
+			: status === 'completed' || status === 'deleted'
+				? getNextHistoryPosition(requests)
+				: null;
 
 	return { requestId, status, position };
 }
@@ -37,11 +39,13 @@ export function getRequestStatusChange({
 export function getRequestSwitchChanges({
 	activeRequest,
 	queueRequests,
+	requests,
 	requestId,
 	status
 }: {
 	activeRequest: TRequest | undefined;
 	queueRequests: QueueRequest[];
+	requests: QueueRequest[];
 	requestId: number;
 	status: 'completed' | 'deferred';
 }): StatusChange[] {
@@ -51,7 +55,10 @@ export function getRequestSwitchChanges({
 		changes.push({
 			requestId: activeRequest.id,
 			status,
-			position: status === 'deferred' ? getNextRequestPosition(queueRequests, 'deferred') : null
+			position:
+				status === 'deferred'
+					? getNextRequestPosition(queueRequests, 'deferred')
+					: getNextHistoryPosition(requests)
 		});
 	}
 
@@ -153,6 +160,23 @@ export function sortQueueRequests<T extends QueueRequest>(requests: T[]): T[] {
 
 			return (a.position ?? 0) - (b.position ?? 0) || a.id - b.id;
 		});
+}
+
+export function sortHistoryRequests<T extends QueueRequest>(requests: T[]): T[] {
+	return requests
+		.filter((request) => request.status === 'completed' || request.status === 'deleted')
+		.toSorted((a, b) => (b.position ?? 0) - (a.position ?? 0));
+}
+
+export function getNextHistoryPosition(requests: QueueRequest[]): number {
+	return (
+		Math.max(
+			0,
+			...requests
+				.filter((request) => request.status === 'completed' || request.status === 'deleted')
+				.map((request) => request.position ?? 0)
+		) + 1
+	);
 }
 
 export function getNextRequestPosition(

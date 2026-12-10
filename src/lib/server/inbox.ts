@@ -5,7 +5,7 @@ import {
 } from '@db/actions/donation-alerts';
 import { getQueue } from '@db/actions/queue';
 import { getLastRequestPosition, insertRequest } from '@db/actions/request';
-import { getMessageLinks, type MessageLink } from '@utils/inbox';
+import { getMessageLinks, type MessageRequestLink } from '@utils/inbox';
 import { createRequestSchema } from '@utils/request/validation';
 
 export async function createRequestsFromDonation(
@@ -13,7 +13,7 @@ export async function createRequestsFromDonation(
 	queueId: number,
 	donationId: number,
 	useVideoTitles: boolean,
-	links: MessageLink[]
+	links: MessageRequestLink[]
 ) {
 	const donation = await getDonationAlertsDonation(userId, donationId);
 	if (!donation) return false;
@@ -27,11 +27,12 @@ export async function createRequestsFromDonation(
 		return false;
 	}
 
-	const requests = links.map(({ url, title }) =>
+	const requests = links.map(({ url, title, isUrgent }) =>
 		createRequestSchema.parse({
 			title: useVideoTitles ? (title ?? url) : url,
 			url,
-			viewerName: donation.username
+			viewerName: donation.username,
+			isUrgent
 		})
 	);
 
@@ -47,10 +48,12 @@ export async function createRequestsFromDonation(
 		);
 		if (!claimed) return false;
 
-		let position = (await getLastRequestPosition(queue.id, 'waiting', transaction, false)) ?? 0;
+		let ordinaryPosition = (await getLastRequestPosition(queue.id, 'waiting', transaction, false)) ?? 0;
+		let urgentPosition = (await getLastRequestPosition(queue.id, 'waiting', transaction, true)) ?? 0;
 		for (const request of requests) {
+			const position = request.isUrgent ? ++urgentPosition : ++ordinaryPosition;
 			await insertRequest(
-				{ ...request, queueId: queue.id, status: 'waiting', position: ++position },
+				{ ...request, queueId: queue.id, status: 'waiting', position },
 				transaction
 			);
 		}

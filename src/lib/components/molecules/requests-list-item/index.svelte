@@ -37,6 +37,7 @@
 	}: Props = $props();
 
 	const isPreview = untrack(() => preview);
+	let isHistory = $derived(data.status === 'completed' || data.status === 'deleted');
 
 	function handleMove() {
 		onMove?.(data.id);
@@ -105,62 +106,75 @@
 			<span class={['requests-list-item__status', data.status]}>
 				{getRequestStatusLabel(data.status)}
 			</span>
-			<Circle size={5} />
-			<button
-				class="requests-list-item__urgent-toggle tooltip tooltip_top"
-				type="button"
-				data-tooltip={data.isUrgent ? 'Выкл. срочность' : 'Вкл. срочность'}
-				onclick={handleChangeUrgency}
-				{disabled}
-			>
-				<Flag size={14} />
-
-				{#if data.isUrgent}<span>Срочный</span>{/if}
-			</button>
+			{#if !(isHistory && !data.isUrgent)}
+				<Circle size={5} />
+				<button
+					class="requests-list-item__urgent-toggle tooltip tooltip_top"
+					type="button"
+					data-tooltip={data.isUrgent ? 'Выкл. срочность' : 'Вкл. срочность'}
+					onclick={handleChangeUrgency}
+					disabled={disabled || isHistory}
+				>
+					<Flag size={14} />
+					{#if data.isUrgent}<span>Срочный</span>{/if}
+				</button>
+			{/if}
 		</div>
 	</div>
 
 	<div class="requests-list-item__controls">
-		<IconButton
-			class="requests-list-item__button requests-list-item__button_activate"
-			onclick={handleChangeStatus}
-			{disabled}
-			tooltip="Взять"
-			tooltipPosition="left"
-			value="active"
-		>
-			<Play size="100%" />
-		</IconButton>
-		<IconButton
-			onclick={handleMove}
-			disabled={data.status === 'deferred' || disabled}
-			tooltip="В конец"
-			tooltipPosition="left"
-		>
-			<ListEnd size="100%" />
-		</IconButton>
-		<IconButton
-			value={data.status === 'deferred' ? 'waiting' : 'deferred'}
-			onclick={handleChangeStatus}
-			{disabled}
-			tooltip={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
-			tooltipPosition="left"
-		>
-			{#if data.status === 'deferred'}
+		{#if isHistory}
+			<IconButton
+				value="waiting"
+				onclick={handleChangeStatus}
+				{disabled}
+				tooltip="Вернуть в очередь"
+				tooltipPosition="left"
+			>
 				<SquareChevronsUp size="100%" />
-			{:else}
-				<Hourglass size="100%" />
-			{/if}
-		</IconButton>
-		<IconButton
-			class="requests-list-item__button requests-list-item__button_remove"
-			onclick={onRemove}
-			{disabled}
-			tooltip="Удалить"
-			tooltipPosition="left"
-		>
-			<Trash size="100%" />
-		</IconButton>
+			</IconButton>
+		{:else}
+			<IconButton
+				class="requests-list-item__button requests-list-item__button_activate"
+				onclick={handleChangeStatus}
+				{disabled}
+				tooltip="Взять"
+				tooltipPosition="left"
+				value="active"
+			>
+				<Play size="100%" />
+			</IconButton>
+			<IconButton
+				onclick={handleMove}
+				disabled={data.status === 'deferred' || disabled}
+				tooltip="В конец"
+				tooltipPosition="left"
+			>
+				<ListEnd size="100%" />
+			</IconButton>
+			<IconButton
+				value={data.status === 'deferred' ? 'waiting' : 'deferred'}
+				onclick={handleChangeStatus}
+				{disabled}
+				tooltip={data.status === 'deferred' ? 'Вернуть в очередь' : 'Отложить'}
+				tooltipPosition="left"
+			>
+				{#if data.status === 'deferred'}
+					<SquareChevronsUp size="100%" />
+				{:else}
+					<Hourglass size="100%" />
+				{/if}
+			</IconButton>
+			<IconButton
+				class="requests-list-item__button requests-list-item__button_remove"
+				onclick={onRemove}
+				{disabled}
+				tooltip="Удалить"
+				tooltipPosition="left"
+			>
+				<Trash size="100%" />
+			</IconButton>
+		{/if}
 	</div>
 </div>
 

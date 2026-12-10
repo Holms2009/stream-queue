@@ -9,11 +9,9 @@
 	import { ConfirmModal, MessageLinksModal, ReplaceFormModal } from '@molecules';
 	import { onEventsConnect, subscribeToEvent } from '@utils/events';
 	import { getRequestForm, setRequestForm } from '@utils/global-app-store/index.svelte';
-	import type { MessageLink } from '@utils/inbox';
+	import type { MessageLink, MessageRequestLink, TInboxMessage } from '@utils/inbox';
 	import { createDonationRequests, deleteDonation, markDonationRead } from '@utils/inbox/api';
 	import { notifyError } from '@utils/notifications';
-
-	type TInboxMessage = TDonationAlertsDonation & { provider: 'donation-alerts' | 'twitch' };
 
 	type Props = { class?: string; donations: TDonationAlertsDonation[]; queueId: number };
 
@@ -21,14 +19,14 @@
 	let pendingDelete = $state<TInboxMessage | null>(null);
 	let pendingMessage = $state<TInboxMessage | null>(null);
 	let linksMessage = $state<TInboxMessage | null>(null);
-	let links = $state<MessageLink[]>([]);
+	let links = $state<MessageRequestLink[]>([]);
 	let useVideoTitles = $state(true);
 	let creating = $state(false);
-	let items = $derived(donations.map(toInboxMessage).sort(compareDonations));
+	let items = $derived([...donations].sort(compareDonations).map(toInboxMessage));
 
 	function handleCreate(message: TInboxMessage, foundLinks: MessageLink[]) {
 		if (foundLinks.length) {
-			links = foundLinks;
+			links = foundLinks.map((link) => ({ ...link, isUrgent: false }));
 			useVideoTitles = true;
 			linksMessage = message;
 			return;
@@ -121,10 +119,18 @@
 	}
 
 	function toInboxMessage(donation: TDonationAlertsDonation): TInboxMessage {
-		return { ...donation, provider: 'donation-alerts' };
+		return {
+			id: donation.id,
+			provider: 'donation-alerts',
+			username: donation.username,
+			message: donation.message,
+			time: donation.donationTime,
+			isNew: donation.isNew,
+			donation: { amount: donation.amount, currency: donation.currency }
+		};
 	}
 
-	function compareDonations(a: TInboxMessage, b: TInboxMessage) {
+	function compareDonations(a: TDonationAlertsDonation, b: TDonationAlertsDonation) {
 		const first = BigInt(a.donationId);
 		const second = BigInt(b.donationId);
 
@@ -196,7 +202,7 @@
 />
 <MessageLinksModal
 	open={linksMessage !== null}
-	{links}
+	bind:links
 	bind:useVideoTitles
 	pending={creating}
 	onConfirm={createRequests}

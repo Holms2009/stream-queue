@@ -52,7 +52,7 @@ function donation(id: number) {
 	return {
 		id,
 		username: 'viewer',
-		message: '',
+		message: 'Сообщение доната',
 		amount: 100,
 		currency: 'RUB',
 		created_at: '2026-01-01 10:00:00'
@@ -88,6 +88,19 @@ describe('приём донатов DonationAlerts', () => {
 		state.events.subscribe();
 		await vi.waitFor(() => expect(state.checkpoint).toBe('11'));
 		expect([...state.stored]).toEqual(['11']);
+		await close();
+	});
+
+	it('пропускает пустой донат и продвигает контрольную точку', async () => {
+		state.checkpoint = '10';
+		state.request.mockResolvedValue(page([10]));
+		const notify = vi.fn();
+		const close = await startDonationAlertsDonations(1, notify);
+		state.events.subscribe();
+		state.events.publish({ data: { ...donation(11), message: '' } } as never);
+		await vi.waitFor(() => expect(state.checkpoint).toBe('11'));
+		expect(state.stored.has('11')).toBe(false);
+		expect(notify).not.toHaveBeenCalled();
 		await close();
 	});
 
