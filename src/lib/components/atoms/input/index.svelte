@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Eye, EyeOff, Loader2 } from '@lucide/svelte';
+	import { Eye, EyeOff, LoaderCircle } from '@lucide/svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { slide } from 'svelte/transition';
 
@@ -49,7 +49,7 @@
 	{/if}
 	{#if loading}
 		<div class="input__loader">
-			<Loader2 size="100%" />
+			<LoaderCircle size="100%" />
 		</div>
 	{/if}
 </div>

@@ -19,7 +19,9 @@ const PUBLIC_ROUTES = new Set([
 	'/forgot-password',
 	'/reset-password',
 	'/widgets/request-counter/[token]',
-	'/api/widgets/request-counter/[token]'
+	'/api/widgets/request-counter/[token]',
+	'/queues/[publicId]',
+	'/queues/[publicId]/events'
 ]);
 
 export const handle: Handle = async ({ event, resolve }) => {

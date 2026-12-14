@@ -31,22 +31,27 @@
 			linksMessage = message;
 			return;
 		}
+
 		sendToForm(message);
 	}
 
 	function sendToForm(message: TInboxMessage) {
 		linksMessage = null;
 		const form = getRequestForm();
+
 		if (form.title || form.viewerName || form.isUrgent) {
 			pendingMessage = message;
 			return;
 		}
+
 		fillForm(message);
 	}
 
 	function fillForm(message: TInboxMessage) {
 		setRequestForm({ title: message.message, viewerName: message.username, isUrgent: false });
+
 		pendingMessage = null;
+
 		if (message.isNew) void markRead(message.id);
 	}
 

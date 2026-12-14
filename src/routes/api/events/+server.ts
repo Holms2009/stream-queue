@@ -8,8 +8,8 @@ import { createEventStream } from '@server/services/events';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = withApiRequest(async (event, session) =>
-	createEventStream(session.userId, event.request.signal, {
-		onFirst: startDonationAlertsForUser,
-		onLast: stopDonationAlertsForUser
+	createEventStream(`user:${session.userId}`, event.request.signal, {
+		onFirst: () => startDonationAlertsForUser(session.userId),
+		onLast: () => stopDonationAlertsForUser(session.userId)
 	})
 );
