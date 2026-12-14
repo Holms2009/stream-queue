@@ -119,9 +119,9 @@ export const queuesTable = pgTable(
 		userId: integer()
 			.references(() => usersTable.id, { onDelete: 'cascade' })
 			.notNull(),
-		title: text().default('Очередь').notNull(),
+		title: text(),
 		description: text(),
-		publicId: uuid().unique(),
+		publicId: uuid().defaultRandom().notNull().unique(),
 		createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow().notNull()
 	},
 	(table) => [index('queues_user_created_id_idx').on(table.userId, table.createdAt, table.id)]

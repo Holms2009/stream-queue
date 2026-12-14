@@ -1,7 +1,4 @@
-import { randomUUID } from 'node:crypto';
-
-import { db } from '@db';
-import { getQueue, updateQueue } from '@db/actions/queue';
+import { updateQueue } from '@db/actions/queue';
 import { withApiRequest } from '@server/api';
 import { publishEvent } from '@server/services/events';
 import { queueIdSchema, queuePublicationSchema } from '@utils/queue/validation';
@@ -18,18 +15,7 @@ export const POST: RequestHandler = withApiRequest(
 		}
 
 		try {
-			const queue = await db.transaction(async (transaction) => {
-				const current = await getQueue(session.userId, queueId.data, transaction, true);
-
-				if (!current) return null;
-
-				return updateQueue(
-					session.userId,
-					queueId.data,
-					{ ...settings.data, publicId: current.publicId ?? randomUUID() },
-					transaction
-				);
-			});
+			const queue = await updateQueue(session.userId, queueId.data, settings.data);
 
 			if (!queue) return Response.json({ error: 'Очередь не найдена.' }, { status: 404 });
 

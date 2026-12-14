@@ -14,9 +14,9 @@ describe('API создания очереди', () => {
 		vi.mocked(addQueue).mockResolvedValue({
 			id: 1,
 			userId: 42,
-			title: 'Очередь',
+			title: null,
 			description: null,
-			publicId: null,
+			publicId: '00000000-0000-4000-8000-000000000001',
 			createdAt: new Date()
 		});
 		const response = await POST(event(42));

@@ -6,3 +6,5 @@ export { default as InboxCard } from './inbox-card/index.svelte';
 export { default as Loader } from './loader/index.svelte';
 export { default as Logo } from './logo/index.svelte';
 export { default as Modal } from './modal/index.svelte';
+
+export { default as Textarea } from './textarea/index.svelte';

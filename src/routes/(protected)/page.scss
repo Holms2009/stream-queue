@@ -10,7 +10,7 @@
 	flex-grow: 1;
 
 	&__list-header {
-		margin: 16px 0 4px;
+		margin: 16px 0 8px;
 		display: flex;
 		justify-content: space-between;
 
@@ -22,6 +22,7 @@
 	}
 
 	&__counters {
+		margin-left: auto;
 		display: flex;
 		gap: 8px;
 	}
@@ -75,6 +76,10 @@
 			position: absolute;
 			top: 20px;
 			left: -46px;
+		}
+
+		&__queue-settings {
+			margin-right: 12px;
 		}
 
 		&__requests-list {

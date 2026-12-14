@@ -1,0 +1,60 @@
+@use '/src/lib/styles/index' as *;
+
+.textarea {
+	position: relative;
+
+	display: flex;
+	flex-direction: column;
+
+	&:hover &__field:not(:focus) {
+		border-color: $COLOR_GRAY_2;
+	}
+
+	&__field {
+		@include text-16;
+
+		padding: 0.5rem 1rem;
+		width: 100%;
+
+		color: $COLOR_WHITE_1;
+
+		background: none;
+		border: 1px solid $COLOR_GRAY_1;
+		border-radius: $RADIUS_SMALL;
+
+		resize: none;
+		transition: all 0.3s ease;
+
+		&:focus {
+			border-color: $COLOR_BLUE_1;
+		}
+	}
+
+	&_error &__field {
+		border-color: $COLOR_RED_1 !important;
+	}
+
+	&__error {
+		@include text-12;
+
+		margin-top: 4px;
+		padding: 0 16px;
+		color: $COLOR_RED_1;
+	}
+
+	&__loader {
+		position: absolute;
+		top: 6px;
+		right: 12px;
+		width: 24px;
+		height: 24px;
+		color: $COLOR_BLUE_1;
+		animation: textarea-loader-spin 1s linear infinite;
+	}
+}
+
+@keyframes textarea-loader-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}

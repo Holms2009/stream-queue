@@ -80,7 +80,7 @@ const requests = [
 
 function renderPage() {
 	return render(QueuePage, {
-		data: { user: null, donations: [], queue: { id: 1, userId: 1, title: 'Очередь', description: null, publicId: null, createdAt: QUEUE.newerDate }, requests },
+		data: { user: null, donations: [], queue: { id: 1, userId: 1, title: null, description: null, publicId: '00000000-0000-4000-8000-000000000001', createdAt: QUEUE.newerDate }, requests },
 		params: {},
 		form: null
 	});
@@ -143,7 +143,7 @@ describe('перемещение заказов на странице', () => {
 		const request = pending<void>();
 		vi.mocked(updateRequestStatuses).mockReturnValue(request.promise);
 		const screen = render(QueuePage, {
-			data: { user: null, donations: [], queue: { id: 1, userId: 1, title: 'Очередь', description: null, publicId: null, createdAt: QUEUE.newerDate }, requests: QUEUE.pageRequests.map((item) => ({ ...item, isUrgent: false })) },
+			data: { user: null, donations: [], queue: { id: 1, userId: 1, title: null, description: null, publicId: '00000000-0000-4000-8000-000000000001', createdAt: QUEUE.newerDate }, requests: QUEUE.pageRequests.map((item) => ({ ...item, isUrgent: false })) },
 			params: {}, form: null
 		});
 		await userEvent.click(document.querySelector(
