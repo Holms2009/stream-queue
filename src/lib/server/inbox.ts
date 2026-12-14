@@ -5,6 +5,7 @@ import {
 } from '@db/actions/donation-alerts';
 import { getQueue } from '@db/actions/queue';
 import { getLastRequestPosition, insertRequest } from '@db/actions/request';
+import { publishEvent } from '@server/services/events';
 import { getMessageLinks, type MessageRequestLink } from '@utils/inbox';
 import { createRequestSchema } from '@utils/request/validation';
 
@@ -36,7 +37,7 @@ export async function createRequestsFromDonation(
 		})
 	);
 
-	return db.transaction(async (transaction) => {
+	const created = await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 		if (!queue) return false;
 
@@ -48,8 +49,10 @@ export async function createRequestsFromDonation(
 		);
 		if (!claimed) return false;
 
-		let ordinaryPosition = (await getLastRequestPosition(queue.id, 'waiting', transaction, false)) ?? 0;
-		let urgentPosition = (await getLastRequestPosition(queue.id, 'waiting', transaction, true)) ?? 0;
+		let ordinaryPosition =
+			(await getLastRequestPosition(queue.id, 'waiting', transaction, false)) ?? 0;
+		let urgentPosition =
+			(await getLastRequestPosition(queue.id, 'waiting', transaction, true)) ?? 0;
 		for (const request of requests) {
 			const position = request.isUrgent ? ++urgentPosition : ++ordinaryPosition;
 			await insertRequest(
@@ -59,4 +62,8 @@ export async function createRequestsFromDonation(
 		}
 		return true;
 	});
+
+	if (created) publishEvent(`queue:${queueId}`, 'queue:updated', null);
+
+	return created;
 }

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { resolve } from '$app/paths';
 
 import { getDonationAlertsDonations } from '@db/actions/donation-alerts';
-import { getLatestQueueWithRequests } from '@db/actions/queue';
+import { getLatestQueueWithRequests } from '@server/queue';
 import { createRequest } from '@server/request';
 
 import type { AppErrors } from '../../lib/utils/errors';

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, getTableColumns } from 'drizzle-orm';
 
 import { db } from '@db';
 import { queuesTable, requestsTable } from '@db/schema';
-import type { TDatabaseTransaction } from '@db/types';
+import type { TDatabaseTransaction, TQueue } from '@db/types';
 
 export async function addQueue(userId: number, transaction?: TDatabaseTransaction) {
 	const [queue] = await (transaction ?? db).insert(queuesTable).values({ userId }).returning();
@@ -27,7 +27,7 @@ export async function getQueue(
 
 export async function getLatestQueue(userId: number, transaction?: TDatabaseTransaction) {
 	const [queue] = await (transaction ?? db)
-		.select({ id: queuesTable.id, createdAt: queuesTable.createdAt })
+		.select()
 		.from(queuesTable)
 		.where(eq(queuesTable.userId, userId))
 		.orderBy(desc(queuesTable.createdAt), desc(queuesTable.id))
@@ -49,11 +49,23 @@ export async function getQueueRequests(
 		.orderBy(asc(requestsTable.position), asc(requestsTable.id));
 }
 
-export async function getLatestQueueWithRequests(userId: number) {
-	const queue = await getLatestQueue(userId);
+export async function updateQueue(
+	userId: number,
+	queueId: number,
+	fields: Partial<Omit<TQueue, 'id' | 'userId' | 'createdAt'>>,
+	transaction?: TDatabaseTransaction
+) {
+	const [queue] = await (transaction ?? db)
+		.update(queuesTable)
+		.set(fields)
+		.where(and(eq(queuesTable.id, queueId), eq(queuesTable.userId, userId)))
+		.returning();
 
-	if (!queue) return null;
-	const requests = await getQueueRequests(userId, queue.id);
+	return queue ?? null;
+}
 
-	return { queue, requests };
+export async function getQueueByPublicId(publicId: string) {
+	const [queue] = await db.select().from(queuesTable).where(eq(queuesTable.publicId, publicId));
+
+	return queue ?? null;
 }
