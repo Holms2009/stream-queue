@@ -37,7 +37,7 @@ function renderPage(requests: Request[]) {
 		data: {
 			user: null,
 			donations: [],
-			queue: { id: 1, userId: 1, title: 'Очередь', description: null, publicId: null, createdAt: QUEUE.newerDate },
+			queue: { id: 1, userId: 1, title: null, description: null, publicId: '00000000-0000-4000-8000-000000000001', createdAt: QUEUE.newerDate },
 			requests: requests.map((request) => ({ ...request, isUrgent: false }))
 		},
 		params: {},

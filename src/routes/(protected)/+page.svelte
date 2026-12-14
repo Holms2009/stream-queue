@@ -1,14 +1,17 @@
 <script lang="ts">
+	import { Settings } from '@lucide/svelte';
 	import { quadOut } from 'svelte/easing';
 	import { scale } from 'svelte/transition';
 
 	import { refreshAll } from '$app/navigation';
 
+	import { IconButton } from '@atoms';
 	import {
 		ActiveRequestCard,
 		ConfirmModal,
 		CreateQueueModal,
 		EmptyRequestCard,
+		QueueSettingsModal,
 		RequestSwitchModal
 	} from '@molecules';
 	import { InboxList, RequestAddForm, RequestsList, UserMenu } from '@organisms';
@@ -47,6 +50,7 @@
 	let pendingConfirmation = $state<(() => void) | null>(null);
 	let selectedRequestId = $state<number | null>(null);
 	let createQueueModalOpen = $state(false);
+	let queueSettingsOpen = $state(false);
 	let creatingQueue = $state(false);
 	let hasUnfinishedRequests = $derived(hasUnfinishedQueueRequests(optimisticRequests));
 
@@ -197,6 +201,13 @@
 	</div>
 
 	<div class="main__list-header">
+		<IconButton
+			class="main__queue-settings"
+			tooltip="Настройки очереди"
+			onclick={() => (queueSettingsOpen = true)}
+		>
+			<Settings size="100%" />
+		</IconButton>
 		<div class="main__tabs">
 			<button
 				class={['main__tab', { main__tab_active: !showHistory }]}
@@ -257,6 +268,7 @@
 		onSelect={handleSwitchRequest}
 		onClose={() => (selectedRequestId = null)}
 	/>
+	<QueueSettingsModal bind:open={queueSettingsOpen} queue={data.queue} />
 	<CreateQueueModal
 		bind:open={createQueueModalOpen}
 		onConfirm={handleCreateQueue}

@@ -3,8 +3,10 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DATABASE_URL } from '$app/env/private';
+
 import { db } from '@db';
 import { queuesTable, requestsTable, usersTable } from '@db/schema';
+
 import { QUEUE } from '../mock/queue';
 import { REGISTRATION } from '../mock/registration';
 
@@ -38,6 +40,14 @@ describe('схема очередей и заказов', () => {
 		if (userId !== undefined) await db.delete(usersTable).where(eq(usersTable.id, userId));
 	});
 
+	it('создаёт очередь с publicId без названия', async () => {
+		const [queue] = await db.select().from(queuesTable).where(eq(queuesTable.id, queueId));
+
+		expect(queue.title).toBeNull();
+		expect(queue.publicId).toMatch(
+			/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+		);
+	});
 	it('отклоняет отсутствующие связи', async () => {
 		const request = {
 			queueId,

@@ -144,11 +144,18 @@ describe('публичный доступ к очереди', () => {
 		});
 	});
 
-	it('не раскрывает неопубликованную очередь и возвращает 404 для неверной ссылки', async () => {
+	it('показывает новую очередь без сохранения и возвращает 404 для неверной ссылки', async () => {
 		const userId = await createUser();
 		const [queue] = await db.insert(queuesTable).values({ userId }).returning();
 
-		expect(queue.publicId).toBeNull();
+		expect(await loadQueue(queue.publicId)).toEqual({
+			title: null,
+			description: null,
+			activeRequest: null,
+			waitingRequests: [],
+			deferredRequests: [],
+			counters: { overall: 0, waiting: 0, deferred: 0, urgent: 0, common: 0 }
+		});
 		for (const address of [String(queue.id), randomUUID(), 'not-a-uuid']) {
 			await expect(loadQueue(address)).rejects.toMatchObject({ status: 404 });
 			const response = await fetch(`${origin}/queues/${address}/events`, { redirect: 'manual' });
@@ -166,7 +173,7 @@ describe('публичный доступ к очереди', () => {
 		const forbidden = await savePublication(queue.id, otherCookie, 'Чужое название');
 		expect(forbidden.status).toBe(404);
 		const [unchanged] = await db.select().from(queuesTable).where(eq(queuesTable.id, queue.id));
-		expect(unchanged).toMatchObject({ title: 'Очередь', description: null, publicId: null });
+		expect(unchanged).toEqual(queue);
 
 		const published = await savePublication(queue.id, ownerCookie, 'Клипы');
 		expect(published.status).toBe(200);
@@ -176,11 +183,18 @@ describe('публичный доступ к очереди', () => {
 			createdAt: queue.createdAt.toISOString(),
 			title: 'Клипы',
 			description: 'Правила очереди',
-			publicId: expect.any(String)
+			publicId: queue.publicId
 		});
 		const updated = await savePublication(queue.id, ownerCookie, 'Игры');
 		expect(updated.status).toBe(200);
 		expect(await updated.json()).toEqual({ ...publication, title: 'Игры' });
+
+		const cleared = await savePublication(queue.id, ownerCookie, '  ');
+		expect(cleared.status).toBe(200);
+		expect(await cleared.json()).toEqual({ ...publication, title: null });
+
+		const restored = await savePublication(queue.id, ownerCookie, 'Игры');
+		expect(restored.status).toBe(200);
 
 		expect(await loadQueue(publication.publicId)).toEqual({
 			title: 'Игры',
@@ -192,7 +206,7 @@ describe('публичный доступ к очереди', () => {
 		});
 	});
 
-	it('при одновременной первой публикации сохраняет один publicId', async () => {
+	it('при параллельном сохранении настроек сохраняет publicId очереди', async () => {
 		const userId = await createUser();
 		const [queue] = await db.insert(queuesTable).values({ userId }).returning();
 		const cookie = await createCookie(userId);
@@ -206,7 +220,7 @@ describe('публичный доступ к очереди', () => {
 
 		const [first, second] = await Promise.all(responses.map((response) => response.json()));
 
-		expect(first.publicId).toEqual(expect.any(String));
+		expect(first.publicId).toBe(queue.publicId);
 		expect(second.publicId).toBe(first.publicId);
 
 		const [saved] = await db.select().from(queuesTable).where(eq(queuesTable.id, queue.id));

@@ -9,3 +9,5 @@ export { default as MessageLinksModal } from './message-links-modal/index.svelte
 export { default as ReplaceFormModal } from './replace-form-modal/index.svelte';
 export { default as WidgetLink } from './widget-link/index.svelte';
 export { default as DonationAlertsConnection } from './donation-alerts-connection/index.svelte';
+
+export { default as QueueSettingsModal } from './queue-settings-modal/index.svelte';
