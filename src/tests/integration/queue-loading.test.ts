@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DATABASE_URL } from '$app/env/private';
 import { db } from '@db';
-import { getLatestQueueWithRequests } from '@db/actions/queue';
+import { getLatestQueueWithRequests } from '@server/queue';
 import { queuesTable, requestsTable, usersTable } from '@db/schema';
 import { QUEUE } from '../mock/queue';
 import { REGISTRATION } from '../mock/registration';
@@ -78,7 +78,7 @@ describe('загрузка очереди', () => {
 			}
 		]);
 		const result = await getLatestQueueWithRequests(userId);
-		expect(result?.queue.id).toBe(latest.id);
+		expect(result?.queue).toEqual(latest);
 		expect(result?.requests.map(({ title }) => title)).toEqual([QUEUE.waitingTitle]);
 	});
 	it('сортирует заказы по позиции и id при совпадении позиции', async () => {

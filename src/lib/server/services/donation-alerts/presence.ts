@@ -28,7 +28,7 @@ async function start(userId: number, connection: Connection) {
 		if (!account || account.accessRevoked || users.get(userId) !== connection) return;
 
 		connection.stop = await startDonationAlertsDonations(userId, (donation) => {
-			publishEvent(userId, 'donation-alerts:donation', donation);
+			publishEvent(`user:${userId}`, 'donation-alerts:donation', donation);
 		});
 	} catch (error) {
 		console.error('Не удалось подключиться к DonationAlerts:', error);

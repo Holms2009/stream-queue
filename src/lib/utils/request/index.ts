@@ -118,7 +118,7 @@ export function applyStatusChanges(requests: TRequest[], pending: StatusChange[]
 	);
 }
 
-export function getActiveRequest(requests: TRequest[]): TRequest | undefined {
+export function getActiveRequest<T extends { status: string }>(requests: T[]): T | undefined {
 	return requests.find((request) => request.status === 'active');
 }
 

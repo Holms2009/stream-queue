@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getLastRequestPosition, insertRequest } from '@db/actions/request';
+
 import { db } from '@db';
 import { getQueue } from '@db/actions/queue';
+import { getLastRequestPosition, insertRequest } from '@db/actions/request';
 import type { TDatabaseTransaction } from '@db/types';
 import { createRequest } from '@server/request';
+import { publishEvent } from '@server/services/events';
+
 import { QUEUE } from '../../mock/queue';
 
-vi.mock('@db/actions/request', () => ({
-	getLastRequestPosition: vi.fn(),
-	insertRequest: vi.fn()
-}));
+vi.mock('@db/actions/request', () => ({ getLastRequestPosition: vi.fn(), insertRequest: vi.fn() }));
 vi.mock('@db/actions/queue', () => ({ getQueue: vi.fn() }));
 vi.mock('@db', () => ({ db: { transaction: vi.fn() } }));
+vi.mock('@server/services/events', () => ({ publishEvent: vi.fn() }));
 
 const transaction = {} as TDatabaseTransaction;
 
@@ -67,5 +68,48 @@ describe('создание заказа', () => {
 				input: QUEUE.requestInput
 			})
 		).toEqual({ success: false, reason: 'queue-not-found' });
+	});
+	it('отправляет событие только после завершения транзакции', async () => {
+		const written = Promise.withResolvers<void>();
+		const commit = Promise.withResolvers<void>();
+		vi.mocked(db.transaction).mockImplementation(async (callback) => {
+			const result = await callback(transaction);
+			written.resolve();
+			await commit.promise;
+			return result;
+		});
+
+		const operation = createRequest({
+			userId: QUEUE.userId,
+			queueId: QUEUE.queueId,
+			input: QUEUE.requestInput
+		});
+
+		try {
+			await written.promise;
+			expect(publishEvent).not.toHaveBeenCalled();
+		} finally {
+			commit.resolve();
+		}
+
+		await expect(operation).resolves.toEqual({ success: true });
+		expect(publishEvent).toHaveBeenCalledExactlyOnceWith(
+			`queue:${QUEUE.queueId}`,
+			'queue:updated',
+			null
+		);
+	});
+
+	it('не отправляет событие при откате транзакции', async () => {
+		const error = new Error('Не удалось завершить транзакцию');
+		vi.mocked(db.transaction).mockImplementation(async (callback) => {
+			await callback(transaction);
+			throw error;
+		});
+
+		await expect(
+			createRequest({ userId: QUEUE.userId, queueId: QUEUE.queueId, input: QUEUE.requestInput })
+		).rejects.toThrow(error);
+		expect(publishEvent).not.toHaveBeenCalled();
 	});
 });

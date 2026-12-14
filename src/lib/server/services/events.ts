@@ -1,22 +1,26 @@
 type Subscriber = (event: string) => void;
-type PresenceHandlers = { onFirst: (userId: number) => void; onLast: (userId: number) => void };
+type PresenceHandlers = { onFirst: () => void; onLast: () => void };
 
-const connections = new Map<number, Set<Subscriber>>();
+const connections = new Map<string, Set<Subscriber>>();
 const encoder = new TextEncoder();
 
-export function publishEvent(userId: number, type: string, data: unknown) {
+export function publishEvent(channel: string, type: string, data: unknown) {
 	const event = `data: ${JSON.stringify({ type, data })}\n\n`;
 
-	for (const send of connections.get(userId) ?? []) send(event);
+	for (const send of connections.get(channel) ?? []) send(event);
 }
 
-export function createEventStream(userId: number, signal: AbortSignal, presence: PresenceHandlers) {
+export function createEventStream(
+	channel: string,
+	signal: AbortSignal,
+	presence?: PresenceHandlers
+) {
 	let close = () => {};
 
 	const stream = new ReadableStream<Uint8Array>({
 		start(controller) {
 			let closed = false;
-			const subscribers = connections.get(userId) ?? new Set<Subscriber>();
+			const subscribers = connections.get(channel) ?? new Set<Subscriber>();
 			const first = subscribers.size === 0;
 			const send: Subscriber = (event) => {
 				if (closed) return;
@@ -28,7 +32,7 @@ export function createEventStream(userId: number, signal: AbortSignal, presence:
 			};
 
 			subscribers.add(send);
-			connections.set(userId, subscribers);
+			connections.set(channel, subscribers);
 
 			const heartbeat = setInterval(() => send(': keep-alive\n\n'), 20000);
 
@@ -42,8 +46,8 @@ export function createEventStream(userId: number, signal: AbortSignal, presence:
 				subscribers.delete(send);
 
 				if (subscribers.size === 0) {
-					connections.delete(userId);
-					presence.onLast(userId);
+					connections.delete(channel);
+					presence?.onLast();
 				}
 
 				try {
@@ -59,7 +63,7 @@ export function createEventStream(userId: number, signal: AbortSignal, presence:
 				close();
 			} else {
 				send(': connected\n\n');
-				if (first) presence.onFirst(userId);
+				if (first) presence?.onFirst();
 			}
 		},
 
