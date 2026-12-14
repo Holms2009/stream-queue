@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { createServer, request, type ServerResponse } from 'node:http';
 import { eq } from 'drizzle-orm';
+import { chromium } from 'playwright';
 import { afterEach, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import { DATABASE_URL } from '$app/env/private';
@@ -226,6 +228,72 @@ describe('публичный доступ к очереди', () => {
 		const [saved] = await db.select().from(queuesTable).where(eq(queuesTable.id, queue.id));
 
 		expect(saved.publicId).toBe(first.publicId);
+	});
+	it('обновляет очередь при событии и после восстановления соединения', async () => {
+		const userId = await createUser();
+		const [queue] = await db.insert(queuesTable).values({ userId }).returning();
+		const [first, second] = await db
+			.insert(requestsTable)
+			.values([
+				{ queueId: queue.id, title: 'Первый заказ', viewerName: 'Зритель', status: 'waiting', position: 1 },
+				{ queueId: queue.id, title: 'Второй заказ', viewerName: 'Зритель', status: 'waiting', position: 2 }
+			])
+			.returning();
+		const cookie = await createCookie(userId);
+		let stream: ServerResponse | undefined;
+		const proxy = createServer((_request, response) => {
+			stream = response;
+			const upstream = request(`${origin}/queues/${queue.publicId}/events`, (upstreamResponse) => {
+				response.writeHead(upstreamResponse.statusCode ?? 500, {
+					...upstreamResponse.headers,
+					'access-control-allow-origin': '*'
+				});
+				upstreamResponse.pipe(response);
+			});
+			upstream.on('error', () => response.destroy());
+			response.on('close', () => upstream.destroy());
+			upstream.end();
+		});
+		await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+		const address = proxy.address();
+		if (!address || typeof address === 'string') throw new Error('Не удалось запустить прокси');
+		const browser = await chromium.launch({ headless: true });
+		const context = await browser.newContext();
+		const page = await context.newPage();
+		await page.route(`**/queues/${queue.publicId}/events`, (route) =>
+			route.continue({ url: `http://127.0.0.1:${address.port}/events` })
+		);
+		const titles = page.locator('.public-queue__list .public-queue__request-title');
+
+		async function setUrgency(requestId: number) {
+			return fetch(`${origin}/api/requests/change-urgency`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Cookie: cookie, Origin: origin },
+				body: JSON.stringify({ queueId: queue.id, requestId, isUrgent: true })
+			});
+		}
+
+		try {
+			const connected = page.waitForResponse((response) =>
+				response.url() === `http://127.0.0.1:${address.port}/events`
+			);
+			await page.goto(`${origin}/queues/${queue.publicId}`);
+			expect((await connected).ok()).toBe(true);
+			await expect.poll(() => titles.allTextContents()).toEqual(['Первый заказ', 'Второй заказ']);
+			expect((await setUrgency(second.id)).ok).toBe(true);
+			await expect.poll(() => titles.allTextContents()).toEqual(['Второй заказ', 'Первый заказ']);
+			await context.setOffline(true);
+			stream?.destroy();
+			await page.getByText('Соединение потеряно. Восстанавливаем связь...').waitFor();
+			expect((await setUrgency(first.id)).ok).toBe(true);
+			await context.setOffline(false);
+			await page.getByText('Соединение потеряно. Восстанавливаем связь...').waitFor({ state: 'hidden' });
+			await expect.poll(() => titles.allTextContents()).toEqual(['Второй заказ', 'Первый заказ']);
+			await expect.poll(() => page.getByText('Срочный', { exact: true }).count()).toBe(2);
+		} finally {
+			await browser.close();
+			await new Promise<void>((resolve, reject) => proxy.close((error) => error ? reject(error) : resolve()));
+		}
 	});
 	it('передаёт гостю сигнал об изменении опубликованной очереди', async () => {
 		const userId = await createUser();
