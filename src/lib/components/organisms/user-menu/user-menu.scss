@@ -4,6 +4,59 @@
 	width: fit-content;
 	height: fit-content;
 
+	&__desktop {
+		display: none;
+	}
+
+	@media screen and (min-width: $BREAKPOINT_LG) {
+		&__desktop {
+			padding: 12px 0;
+			display: block;
+			width: 230px;
+
+			border: 1px solid $COLOR_GRAY_1;
+			border-radius: $RADIUS_MEDIUM;
+		}
+
+		&__dropdown {
+			display: none;
+		}
+	}
+
+	&__logo {
+		margin: 0 16px 8px;
+		padding-bottom: 4px;
+
+		border-bottom: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__profile {
+		margin: 0 16px 8px;
+		padding-bottom: 8px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+
+		border-bottom: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__avatar {
+		margin-right: 8px;
+		width: 32px;
+		height: 32px;
+		flex-shrink: 0;
+
+		border-radius: 50%;
+	}
+
+	&__name {
+		@include text-12;
+
+		text-overflow: ellipsis;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
 	&__error {
 		color: $COLOR_RED_1;
 	}
@@ -55,32 +108,6 @@
 			}
 		}
 
-		&__profile {
-			margin: 0 16px 8px;
-			padding-bottom: 8px;
-			display: flex;
-			align-items: center;
-
-			border-bottom: 1px solid $COLOR_GRAY_1;
-		}
-
-		&__avatar {
-			margin-right: 8px;
-			width: 32px;
-			height: 32px;
-			flex-shrink: 0;
-
-			border-radius: 50%;
-		}
-
-		&__name {
-			@include text-14;
-
-			text-overflow: ellipsis;
-			overflow: hidden;
-			white-space: nowrap;
-		}
-
 		&__item {
 			@include text-14;
 
@@ -89,7 +116,11 @@
 			display: block;
 
 			color: $COLOR_WHITE_1;
+			text-align: left;
 			text-decoration: none;
+
+			background: none;
+			border: 0;
 
 			transition: all 0.3s ease;
 			cursor: pointer;
@@ -101,10 +132,13 @@
 			}
 
 			&_logout {
+				margin-top: 12px;
+
 				color: $COLOR_RED_1;
 			}
 
-			&[data-disabled] {
+			&[data-disabled],
+			&:disabled {
 				color: $COLOR_GRAY_1;
 
 				pointer-events: none;
