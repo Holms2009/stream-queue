@@ -10,7 +10,7 @@
 
 	@media screen and (min-width: $BREAKPOINT_LG) {
 		&__desktop {
-			padding: 12px 0;
+			padding: 12px 0 0;
 			display: block;
 			width: 230px;
 
@@ -31,7 +31,7 @@
 	}
 
 	&__profile {
-		margin: 0 16px 8px;
+		margin: 0 16px;
 		padding-bottom: 8px;
 		display: flex;
 		align-items: center;
@@ -52,9 +52,14 @@
 	&__name {
 		@include text-12;
 
+		color: $COLOR_GRAY_3;
 		text-overflow: ellipsis;
 		overflow: hidden;
 		white-space: nowrap;
+	}
+
+	&__list {
+		padding: 8px;
 	}
 
 	&__error {
@@ -89,11 +94,11 @@
 		}
 
 		&__content {
-			padding: 8px 0;
+			padding: 8px 0 0;
 			min-width: 200px;
 			max-width: 284px;
 
-			background-color: $COLOR_BLACK_2;
+			background-color: $COLOR_BLACK_1;
 			border-radius: $RADIUS_SMALL;
 			box-shadow: $SHADOW_FLOATING;
 			opacity: 1;
@@ -111,7 +116,7 @@
 		&__item {
 			@include text-14;
 
-			padding: 4px 16px;
+			padding: 4px 8px;
 			width: 100%;
 			display: block;
 
@@ -121,14 +126,13 @@
 
 			background: none;
 			border: 0;
+			border-radius: 4px;
 
 			transition: all 0.3s ease;
 			cursor: pointer;
 
 			&:hover {
-				color: $COLOR_WHITE_1;
-
-				background-color: $COLOR_BLUE_1_HOVER;
+				background-color: $COLOR_GRAY_1;
 			}
 
 			&_logout {
@@ -144,6 +148,10 @@
 				pointer-events: none;
 				cursor: default;
 			}
+		}
+
+		&__avatar {
+			color: $COLOR_GRAY_3;
 		}
 	}
 }

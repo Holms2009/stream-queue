@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Bell } from '@lucide/svelte';
+	import { Popover } from 'bits-ui';
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 
@@ -22,7 +24,9 @@
 	let links = $state<MessageRequestLink[]>([]);
 	let useVideoTitles = $state(true);
 	let creating = $state(false);
+	let popoverOpen = $state(false);
 	let items = $derived([...donations].sort(compareDonations).map(toInboxMessage));
+	let hasNewMessages = $derived(items.some((item) => item.isNew));
 
 	function handleCreate(message: TInboxMessage, foundLinks: MessageLink[]) {
 		if (foundLinks.length) {
@@ -168,17 +172,44 @@
 	}
 
 	onMount(() => {
+		const wideScreen = window.matchMedia('(min-width: 1500px)');
+		const closePopover = (event: MediaQueryListEvent) => {
+			if (event.matches) popoverOpen = false;
+		};
+		wideScreen.addEventListener('change', closePopover);
+
 		const unsubscribe = subscribeToEvent('donation-alerts:donation', receiveDonation);
 		const unsubscribeConnect = onEventsConnect(syncDonations);
 
 		return () => {
+			wideScreen.removeEventListener('change', closePopover);
 			unsubscribe();
 			unsubscribeConnect();
 		};
 	});
 </script>
 
-<aside class={['inbox-list', className]}>
+<Popover.Root bind:open={popoverOpen}>
+	{#if !popoverOpen}
+		<aside class={['inbox-list', 'inbox-list_desktop', className]}>
+			{@render list()}
+		</aside>
+	{/if}
+
+	<Popover.Trigger class={['inbox-list__trigger', className]} aria-label="Входящие">
+		<Bell size="100%" />
+		{#if hasNewMessages}<span class="inbox-list__marker"></span>{/if}
+	</Popover.Trigger>
+	<Popover.Portal>
+		<Popover.Content class="inbox-list__popover" side="left" align="start" sideOffset={8}>
+			<aside class="inbox-list inbox-list_popup">
+				{@render list()}
+			</aside>
+		</Popover.Content>
+	</Popover.Portal>
+</Popover.Root>
+
+{#snippet list()}
 	<div class="inbox-list__header">
 		<h4 class="inbox-list__title">Входящие</h4>
 	</div>
@@ -197,7 +228,7 @@
 	{:else}
 		<p class="inbox-list__empty">Пока нет донатов или&nbsp;сообщений</p>
 	{/if}
-</aside>
+{/snippet}
 
 <ConfirmModal
 	open={pendingDelete !== null}
