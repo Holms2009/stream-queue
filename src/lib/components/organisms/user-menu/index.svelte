@@ -78,19 +78,21 @@
 			<Logo size="s" />
 		</div>
 		{@render profile()}
-		{#each items as item (item.label)}
-			{#if item.href}
-				<a class="user-menu__item" href={resolve(item.href)}>{item.label}</a>
-			{:else}
-				<button
-					class={['user-menu__item', { 'user-menu__item_logout': item.logout }]}
-					disabled={item.disabled}
-					onclick={item.onSelect}
-				>
-					{item.label}
-				</button>
-			{/if}
-		{/each}
+		<div class="user-menu__list">
+			{#each items as item (item.label)}
+				{#if item.href}
+					<a class="user-menu__item" href={resolve(item.href)}>{item.label}</a>
+				{:else}
+					<button
+						class={['user-menu__item', { 'user-menu__item_logout': item.logout }]}
+						disabled={item.disabled}
+						onclick={item.onSelect}
+					>
+						{item.label}
+					</button>
+				{/if}
+			{/each}
+		</div>
 	</nav>
 
 	<div class="user-menu__dropdown">
@@ -101,26 +103,31 @@
 
 			<DropdownMenu.Portal>
 				<DropdownMenu.Content class="user-menu__content" side="right" align="start" sideOffset={8}>
+					<div class="user-menu__logo">
+						<Logo size="s" />
+					</div>
 					{@render profile()}
 
-					{#each items as item (item.label)}
-						{#if item.href}
-							{@const href = item.href}
-							<DropdownMenu.Item class="user-menu__item">
-								{#snippet child({ props })}
-									<a {...props} href={resolve(href)}>{item.label}</a>
-								{/snippet}
-							</DropdownMenu.Item>
-						{:else}
-							<DropdownMenu.Item
-								class={['user-menu__item', { 'user-menu__item_logout': item.logout }]}
-								disabled={item.disabled}
-								onSelect={item.onSelect}
-							>
-								{item.label}
-							</DropdownMenu.Item>
-						{/if}
-					{/each}
+					<div class="user-menu__list">
+						{#each items as item (item.label)}
+							{#if item.href}
+								{@const href = item.href}
+								<DropdownMenu.Item class="user-menu__item">
+									{#snippet child({ props })}
+										<a {...props} href={resolve(href)}>{item.label}</a>
+									{/snippet}
+								</DropdownMenu.Item>
+							{:else}
+								<DropdownMenu.Item
+									class={['user-menu__item', { 'user-menu__item_logout': item.logout }]}
+									disabled={item.disabled}
+									onSelect={item.onSelect}
+								>
+									{item.label}
+								</DropdownMenu.Item>
+							{/if}
+						{/each}
+					</div>
 				</DropdownMenu.Content>
 			</DropdownMenu.Portal>
 		</DropdownMenu.Root>
@@ -132,7 +139,7 @@
 		{#if user?.avatar}
 			<img class="user-menu__avatar" src={user.avatar} alt="" />
 		{:else}
-			<CircleUser class="user-menu__avatar" size={32} strokeWidth={1} />
+			<CircleUser class="user-menu__avatar" size={24} strokeWidth={1} />
 		{/if}
 		<span class="user-menu__name" title={user?.displayName || user?.email}>
 			{user?.displayName || user?.email}

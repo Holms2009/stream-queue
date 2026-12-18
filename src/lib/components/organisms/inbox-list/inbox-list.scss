@@ -1,6 +1,7 @@
 @use '/src/lib/styles/index' as *;
 
 .inbox-list {
+	position: relative;
 	overflow: hidden;
 
 	padding: 12px 0;
@@ -8,8 +9,11 @@
 	display: flex;
 	flex-direction: column;
 
-	border: 1px solid $COLOR_GRAY_1;
 	border-radius: $RADIUS_MEDIUM;
+
+	@media screen and (min-width: $BREAKPOINT_LG) {
+		border: 1px solid $COLOR_GRAY_1;
+	}
 
 	&::before {
 		content: '';
@@ -37,6 +41,20 @@
 		background: linear-gradient(to top, $COLOR_BLACK_1 50%, transparent);
 	}
 
+	&_desktop {
+		display: none;
+
+		@media screen and (min-width: $BREAKPOINT_LG) {
+			display: flex;
+		}
+	}
+
+	&_popup {
+		min-height: 50vh;
+		max-width: calc(100vw - 32px);
+		max-height: min(600px, calc(100vh - 80px));
+	}
+
 	&__header {
 		margin: 0 16px;
 		padding-bottom: 8px;
@@ -60,12 +78,78 @@
 	}
 
 	&__empty {
-		@include text-20;
+		@include text-16;
 
 		margin-top: 32px;
 		padding: 0 16px;
 
 		color: $COLOR_GRAY_2;
 		text-align: center;
+
+		@media screen and (min-width: $BREAKPOINT_LG) {
+			@include text-20;
+		}
+	}
+}
+
+:global {
+	.inbox-list {
+		&__trigger {
+			position: relative;
+
+			margin: 0;
+			padding: 5px;
+			width: 32px;
+			height: 32px;
+
+			color: $COLOR_WHITE_1;
+
+			background: unset;
+			border: 1px solid $COLOR_GRAY_1;
+			border-radius: $RADIUS_SMALL;
+
+			transition: all 0.3s ease;
+			cursor: pointer;
+
+			&:hover {
+				border-color: $COLOR_GRAY_2;
+			}
+
+			&[data-state='open'] {
+				border-color: $COLOR_BLUE_1;
+			}
+
+			@media screen and (min-width: $BREAKPOINT_LG) {
+				display: none;
+			}
+		}
+
+		&__marker {
+			position: absolute;
+			top: -3px;
+			right: -3px;
+			width: 9px;
+			height: 9px;
+			background-color: $COLOR_RED_1;
+			border-radius: 50%;
+		}
+
+		&__popover {
+			z-index: 20;
+			max-width: calc(100vw - 32px);
+			background: $COLOR_BLACK_1;
+			border-radius: $RADIUS_MEDIUM;
+			box-shadow: $SHADOW_FLOATING;
+			opacity: 1;
+			transform: translateX(0);
+
+			transition: all 0.3s ease;
+
+			&[data-starting-style],
+			&[data-ending-style] {
+				opacity: 0;
+				transform: translateX(5px);
+			}
+		}
 	}
 }

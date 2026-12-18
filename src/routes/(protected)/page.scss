@@ -100,11 +100,17 @@
 			margin-top: auto;
 		}
 
-		&__inbox-list {
+		& &__inbox-list {
 			position: absolute;
-			top: 20px;
-			bottom: 20px;
-			left: calc(100% + 14px);
+			top: 8px;
+			right: 0;
+
+			@media screen and (min-width: $BREAKPOINT_LG) {
+				top: 20px;
+				right: unset;
+				left: calc(100% + 14px);
+				bottom: 20px;
+			}
 		}
 	}
 }
