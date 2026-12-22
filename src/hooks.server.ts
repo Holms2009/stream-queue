@@ -1,9 +1,11 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 
+import { building } from '$app/env';
 import { resolve as resolvePath } from '$app/paths';
 
 import { getUserDataByUserId } from '@db/actions/user';
+import { startTwitchValidation } from '@server/services/twitch/worker';
 import {
 	deleteSessionTokenCookie,
 	setSessionTokenCookie,
@@ -23,6 +25,10 @@ const PUBLIC_ROUTES = new Set([
 	'/queues/[publicId]',
 	'/queues/[publicId]/events'
 ]);
+
+export function init() {
+	if (!building) startTwitchValidation();
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.session = null;

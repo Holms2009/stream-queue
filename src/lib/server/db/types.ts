@@ -7,6 +7,7 @@ import type {
 	queuesTable,
 	requestsTable,
 	sessionsTable,
+	twitchAccountsTable,
 	usersDataTable,
 	usersTable,
 	widgetKeysTable
@@ -24,5 +25,6 @@ export type TQueue = typeof queuesTable.$inferSelect;
 export type TRequest = typeof requestsTable.$inferSelect;
 
 export type TWidgetKey = typeof widgetKeysTable.$inferSelect;
+export type TTwitchAccount = typeof twitchAccountsTable.$inferSelect;
 export type TDonationAlertsAccount = typeof donationAlertsAccountsTable.$inferSelect;
 export type TDonationAlertsDonation = typeof donationAlertsDonationsTable.$inferSelect;
