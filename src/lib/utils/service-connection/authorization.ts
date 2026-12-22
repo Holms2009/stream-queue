@@ -1,8 +1,10 @@
-import { resolve } from '$app/paths';
+import type { AuthorizationResult } from './types';
 
-type AuthorizationResult = 'connected' | 'denied' | 'error';
-
-export function createDonationAlertsAuthorization(onResult: (result: AuthorizationResult) => void) {
+export function createServiceAuthorization(
+	path: string,
+	channel: string,
+	onResult: (result: AuthorizationResult) => void
+) {
 	let authWindow: Window | null = null;
 	let authChannel: BroadcastChannel | null = null;
 
@@ -17,7 +19,7 @@ export function createDonationAlertsAuthorization(onResult: (result: Authorizati
 			!event.data ||
 			typeof event.data !== 'object' ||
 			!('type' in event.data) ||
-			event.data.type !== 'donation-alerts-auth' ||
+			event.data.type !== channel ||
 			!('result' in event.data)
 		)
 			return;
@@ -37,13 +39,9 @@ export function createDonationAlertsAuthorization(onResult: (result: Authorizati
 		}
 
 		close();
-		authChannel = new BroadcastChannel('donation-alerts-auth');
+		authChannel = new BroadcastChannel(channel);
 		authChannel.addEventListener('message', handleMessage);
-		authWindow = window.open(
-			resolve('/api/donation-alerts/connect'),
-			'donation-alerts-auth',
-			'popup,width=685,height=830'
-		);
+		authWindow = window.open(path, channel, 'popup,width=685,height=830');
 
 		if (authWindow) return true;
 		close();

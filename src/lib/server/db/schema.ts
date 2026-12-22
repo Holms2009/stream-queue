@@ -36,6 +36,20 @@ export const usersDataTable = pgTable('users_data', {
 	createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow().notNull()
 });
 
+export const twitchAccountsTable = pgTable('twitch_accounts', {
+	id: integer().primaryKey().generatedAlwaysAsIdentity(),
+	userId: integer()
+		.references(() => usersTable.id, { onDelete: 'cascade' })
+		.notNull()
+		.unique(),
+	accountId: text().notNull(),
+	accountName: text().notNull(),
+	accessToken: text().notNull(),
+	refreshToken: text().notNull(),
+	expiresAt: timestamp('expiresAt', { withTimezone: true }).notNull(),
+	accessRevoked: boolean().default(false).notNull()
+});
+
 export const donationAlertsAccountsTable = pgTable('donation_alerts_accounts', {
 	id: integer().primaryKey().generatedAlwaysAsIdentity(),
 	userId: integer()

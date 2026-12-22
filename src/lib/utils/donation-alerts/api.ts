@@ -1,7 +1,6 @@
-export type DonationAlertsConnection =
-	{ status: 'disconnected' } | { status: 'connected' | 'revoked'; name: string };
+import type { ServiceConnection } from '@utils/service-connection/types';
 
-export async function getDonationAlertsConnection(): Promise<DonationAlertsConnection> {
+export async function getDonationAlertsConnection(): Promise<ServiceConnection> {
 	const response = await fetch('/api/donation-alerts');
 
 	if (!response.ok || response.redirected) {
