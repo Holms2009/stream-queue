@@ -11,10 +11,12 @@ import type { TTwitchAccount } from '@db/types';
 import {
 	exchangeTwitchCode,
 	refreshTwitchTokens,
+	sendTwitchChatMessage,
 	TwitchApiError,
 	validateTwitchToken
 } from './api';
 import { decryptTwitchToken, encryptTwitchToken } from './crypto';
+import { twitchMessageSchema } from './validation';
 
 const operations = new Map<number, Promise<unknown>>();
 
@@ -84,7 +86,8 @@ async function validateTwitchConnection(account: TTwitchAccount, accessToken: st
 			refreshToken: encryptTwitchToken(tokens.refreshToken),
 			expiresAt: tokens.expiresAt
 		});
-		identity = await validateTwitchToken(tokens.accessToken);
+		accessToken = tokens.accessToken;
+		identity = await validateTwitchToken(accessToken);
 	}
 
 	if (identity.id !== account.accountId) throw new TwitchApiError(401, 'validate');
@@ -92,7 +95,18 @@ async function validateTwitchConnection(account: TTwitchAccount, accessToken: st
 		await updateTwitchAccount(account.userId, { accountName: identity.name });
 	}
 
-	return identity;
+	return { identity, accessToken };
+}
+
+function isTwitchAccessRevoked(error: unknown) {
+	if (!(error instanceof TwitchApiError)) return false;
+	if (error.operation === 'validate') return error.status === 401;
+
+	return (
+		error.operation === 'token' &&
+		(error.status === 401 ||
+			(error.status === 400 && error.detail?.toLowerCase().includes('invalid refresh token')))
+	);
 }
 
 export async function getTwitchConnection(userId: number) {
@@ -109,26 +123,72 @@ export async function getTwitchConnection(userId: number) {
 		const accessToken = decryptTwitchToken(account.accessToken);
 
 		try {
-			const identity = await validateTwitchConnection(account, accessToken);
+			const { identity } = await validateTwitchConnection(account, accessToken);
 
 			return { status: 'connected' as const, name: identity.name };
 		} catch (error) {
-			const invalidRefresh =
-				error instanceof TwitchApiError &&
-				error.operation === 'token' &&
-				(error.status === 401 ||
-					(error.status === 400 && error.detail?.toLowerCase().includes('invalid refresh token')));
-
-			const invalidAccess =
-				error instanceof TwitchApiError && error.operation === 'validate' && error.status === 401;
-
-			if (invalidRefresh || invalidAccess) {
+			if (isTwitchAccessRevoked(error)) {
 				await updateTwitchAccount(userId, { accessRevoked: true });
 
 				return { status: 'revoked' as const, name: account.accountName };
 			}
 
 			return { status: 'unavailable' as const };
+		}
+	});
+}
+
+export async function sendTwitchMessage(userId: number, text: string) {
+	return runTwitchOperation(userId, async () => {
+		const account = await getTwitchAccount(userId);
+
+		if (!account) return { status: 'disconnected' as const };
+		if (account.accessRevoked) return { status: 'revoked' as const };
+
+		const parsed = twitchMessageSchema.safeParse(text);
+		if (!parsed.success) {
+			return { status: 'invalid' as const, reason: parsed.error.issues[0].message };
+		}
+
+		let accessToken: string;
+
+		try {
+			({ accessToken } = await validateTwitchConnection(
+				account,
+				decryptTwitchToken(account.accessToken)
+			));
+		} catch (error) {
+			if (isTwitchAccessRevoked(error)) {
+				await updateTwitchAccount(userId, { accessRevoked: true });
+				return { status: 'revoked' as const };
+			}
+
+			return { status: 'unavailable' as const };
+		}
+
+		try {
+			const result = await sendTwitchChatMessage(accessToken, account.accountId, parsed.data);
+
+			if (!result.is_sent) {
+				return {
+					status: 'rejected' as const,
+					reason: result.drop_reason?.message ?? 'Twitch отклонил сообщение',
+					code: result.drop_reason?.code
+				};
+			}
+
+			return { status: 'sent' as const, messageId: result.message_id };
+		} catch (error) {
+			if (error instanceof TwitchApiError) {
+				if (error.status === 429) return { status: 'rate-limited' as const };
+				if (error.status < 500) {
+					return {
+						status: 'rejected' as const,
+						reason: error.detail ?? 'Twitch отклонил сообщение'
+					};
+				}
+			}
+			return { status: 'unknown' as const };
 		}
 	});
 }
