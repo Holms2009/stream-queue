@@ -5,18 +5,12 @@
 	import { fly } from 'svelte/transition';
 
 	import { IconButton } from '@atoms';
-	import { getMessageParts, type MessageLink } from '@utils/inbox';
+	import { getMessageParts, type MessageLink, type TInboxMessage } from '@utils/inbox';
 	import { getVideoTitle } from '@utils/inbox/api';
 	import { getYouTubeVideoId } from '@utils/youtube';
 
 	type Props = {
-		data: {
-			username: string;
-			amount: string;
-			currency: string;
-			message: string;
-			donationTime: string;
-		};
+		data: TInboxMessage;
 		onCreate: (links: MessageLink[]) => void;
 		onDelete: () => void;
 	};
@@ -82,19 +76,20 @@
 </script>
 
 <div
-	class="inbox-card"
+	class={['inbox-card', { 'inbox-card_new': data.isNew }]}
 	style:--message-height="{messageHeight}px"
 	in:fly={{ x: -10, opacity: 1, easing: elasticOut, duration: 1000 }}
 	out:fly={{ x: -10, opacity: 0, easing: cubicIn, duration: 200 }}
 >
 	<div class="inbox-card__header">
-		<span class="inbox-card__time">{formatDonationDate(data.donationTime)}</span>
+		<span class="inbox-card__time">{formatDonationDate(data.time)}</span>
 		<div class="inbox-card__actions">
 			<IconButton
 				class="inbox-card__action inbox-card__action_create"
 				onclick={() => onCreate(links)}
 				disabled={loadingTitles}
 				tooltip="Создать заказ"
+				tooltipPosition="bottom"
 			>
 				<ListPlus size="100%" />
 			</IconButton>
@@ -102,6 +97,7 @@
 				class="inbox-card__action inbox-card__action_delete"
 				onclick={onDelete}
 				tooltip="Удалить"
+				tooltipPosition="bottom"
 			>
 				<Trash size="100%" />
 			</IconButton>
@@ -127,7 +123,9 @@
 	{/if}
 	<div class="inbox-card__footer">
 		<span class="inbox-card__user-name">{data.username}</span>
-		<span class="inbox-card__amount">{data.amount} {data.currency}</span>
+		{#if data.donation}
+			<span class="inbox-card__amount">{data.donation.amount} {data.donation.currency}</span>
+		{/if}
 	</div>
 
 	<img class="inbox-card__provider-icon" src={daIcon} alt="" />

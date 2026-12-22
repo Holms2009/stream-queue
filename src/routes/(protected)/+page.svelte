@@ -1,14 +1,17 @@
 <script lang="ts">
+	import { Settings } from '@lucide/svelte';
 	import { quadOut } from 'svelte/easing';
 	import { scale } from 'svelte/transition';
 
 	import { refreshAll } from '$app/navigation';
 
+	import { IconButton } from '@atoms';
 	import {
 		ActiveRequestCard,
 		ConfirmModal,
 		CreateQueueModal,
 		EmptyRequestCard,
+		QueueSettingsModal,
 		RequestSwitchModal
 	} from '@molecules';
 	import { InboxList, RequestAddForm, RequestsList, UserMenu } from '@organisms';
@@ -24,6 +27,7 @@
 		getRequestSwitchChanges,
 		getRequestUrgencyChange,
 		hasUnfinishedQueueRequests,
+		sortHistoryRequests,
 		sortQueueRequests
 	} from '../../lib/utils/request';
 	import { createRequestQueue } from '../../lib/utils/request/queue.svelte';
@@ -35,6 +39,8 @@
 	let optimisticRequests = $derived(requestQueue.requests);
 	let activeRequest = $derived(getActiveRequest(optimisticRequests));
 	let queueRequests = $derived(sortQueueRequests(optimisticRequests));
+	let historyRequests = $derived(sortHistoryRequests(optimisticRequests));
+	let showHistory = $state(false);
 
 	function getQueueSnapshot() {
 		return { queueId: data.queue.id, requests: data.requests };
@@ -44,6 +50,7 @@
 	let pendingConfirmation = $state<(() => void) | null>(null);
 	let selectedRequestId = $state<number | null>(null);
 	let createQueueModalOpen = $state(false);
+	let queueSettingsOpen = $state(false);
 	let creatingQueue = $state(false);
 	let hasUnfinishedRequests = $derived(hasUnfinishedQueueRequests(optimisticRequests));
 
@@ -81,7 +88,13 @@
 	}
 
 	function switchRequest(requestId: number, status: 'completed' | 'deferred') {
-		const changes = getRequestSwitchChanges({ activeRequest, queueRequests, requestId, status });
+		const changes = getRequestSwitchChanges({
+			activeRequest,
+			queueRequests,
+			requests: optimisticRequests,
+			requestId,
+			status
+		});
 
 		requestQueue.enqueue({ type: 'statuses', changes });
 	}
@@ -188,7 +201,27 @@
 	</div>
 
 	<div class="main__list-header">
-		<span class="main__list-header-label">Очередь</span>
+		<IconButton
+			class="main__queue-settings"
+			tooltip="Настройки очереди"
+			onclick={() => (queueSettingsOpen = true)}
+		>
+			<Settings size="100%" />
+		</IconButton>
+		<div class="main__tabs">
+			<button
+				class={['main__tab', { main__tab_active: !showHistory }]}
+				onclick={() => (showHistory = false)}
+			>
+				Очередь
+			</button>
+			<button
+				class={['main__tab', { main__tab_active: showHistory }]}
+				onclick={() => (showHistory = true)}
+			>
+				История
+			</button>
+		</div>
 		<div class="main__counters">
 			<span class="main__list-header-label">
 				{counters.waiting}
@@ -204,16 +237,29 @@
 		</div>
 	</div>
 
-	<RequestsList
-		class="main__requests-list"
-		requests={queueRequests}
-		disabled={creatingQueue || requestQueue.interactionDisabled}
-		dragDisabled={creatingQueue || requestQueue.dragDisabled}
-		onMove={handleMoveRequest}
-		onRemove={handleRemoveRequest}
-		onChangeStatus={handleChangeRequestStatus}
-		onChangeUrgency={handleChangeUrgency}
-	/>
+	{#if showHistory}
+		<RequestsList
+			class="main__requests-list"
+			requests={historyRequests}
+			disabled={creatingQueue || requestQueue.interactionDisabled}
+			dragDisabled={showHistory || creatingQueue}
+			onMove={handleMoveRequest}
+			onRemove={handleRemoveRequest}
+			onChangeStatus={handleChangeRequestStatus}
+			onChangeUrgency={handleChangeUrgency}
+		/>
+	{:else}
+		<RequestsList
+			class="main__requests-list"
+			requests={queueRequests}
+			disabled={creatingQueue || requestQueue.interactionDisabled}
+			dragDisabled={creatingQueue || requestQueue.dragDisabled}
+			onMove={handleMoveRequest}
+			onRemove={handleRemoveRequest}
+			onChangeStatus={handleChangeRequestStatus}
+			onChangeUrgency={handleChangeUrgency}
+		/>
+	{/if}
 
 	<RequestAddForm class="main__request-add-form" queueId={data.queue.id} />
 
@@ -222,6 +268,7 @@
 		onSelect={handleSwitchRequest}
 		onClose={() => (selectedRequestId = null)}
 	/>
+	<QueueSettingsModal bind:open={queueSettingsOpen} queue={data.queue} />
 	<CreateQueueModal
 		bind:open={createQueueModalOpen}
 		onConfirm={handleCreateQueue}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Bell } from '@lucide/svelte';
+	import { Popover } from 'bits-ui';
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 
@@ -9,11 +11,9 @@
 	import { ConfirmModal, MessageLinksModal, ReplaceFormModal } from '@molecules';
 	import { onEventsConnect, subscribeToEvent } from '@utils/events';
 	import { getRequestForm, setRequestForm } from '@utils/global-app-store/index.svelte';
-	import type { MessageLink } from '@utils/inbox';
+	import type { MessageLink, MessageRequestLink, TInboxMessage } from '@utils/inbox';
 	import { createDonationRequests, deleteDonation, markDonationRead } from '@utils/inbox/api';
 	import { notifyError } from '@utils/notifications';
-
-	type TInboxMessage = TDonationAlertsDonation & { provider: 'donation-alerts' | 'twitch' };
 
 	type Props = { class?: string; donations: TDonationAlertsDonation[]; queueId: number };
 
@@ -21,34 +21,41 @@
 	let pendingDelete = $state<TInboxMessage | null>(null);
 	let pendingMessage = $state<TInboxMessage | null>(null);
 	let linksMessage = $state<TInboxMessage | null>(null);
-	let links = $state<MessageLink[]>([]);
+	let links = $state<MessageRequestLink[]>([]);
 	let useVideoTitles = $state(true);
 	let creating = $state(false);
-	let items = $derived(donations.map(toInboxMessage).sort(compareDonations));
+	let popoverOpen = $state(false);
+	let items = $derived([...donations].sort(compareDonations).map(toInboxMessage));
+	let hasNewMessages = $derived(items.some((item) => item.isNew));
 
 	function handleCreate(message: TInboxMessage, foundLinks: MessageLink[]) {
 		if (foundLinks.length) {
-			links = foundLinks;
+			links = foundLinks.map((link) => ({ ...link, isUrgent: false }));
 			useVideoTitles = true;
 			linksMessage = message;
 			return;
 		}
+
 		sendToForm(message);
 	}
 
 	function sendToForm(message: TInboxMessage) {
 		linksMessage = null;
 		const form = getRequestForm();
+
 		if (form.title || form.viewerName || form.isUrgent) {
 			pendingMessage = message;
 			return;
 		}
+
 		fillForm(message);
 	}
 
 	function fillForm(message: TInboxMessage) {
 		setRequestForm({ title: message.message, viewerName: message.username, isUrgent: false });
+
 		pendingMessage = null;
+
 		if (message.isNew) void markRead(message.id);
 	}
 
@@ -121,10 +128,18 @@
 	}
 
 	function toInboxMessage(donation: TDonationAlertsDonation): TInboxMessage {
-		return { ...donation, provider: 'donation-alerts' };
+		return {
+			id: donation.id,
+			provider: 'donation-alerts',
+			username: donation.username,
+			message: donation.message,
+			time: donation.donationTime,
+			isNew: donation.isNew,
+			donation: { amount: donation.amount, currency: donation.currency }
+		};
 	}
 
-	function compareDonations(a: TInboxMessage, b: TInboxMessage) {
+	function compareDonations(a: TDonationAlertsDonation, b: TDonationAlertsDonation) {
 		const first = BigInt(a.donationId);
 		const second = BigInt(b.donationId);
 
@@ -157,17 +172,44 @@
 	}
 
 	onMount(() => {
+		const wideScreen = window.matchMedia('(min-width: 1500px)');
+		const closePopover = (event: MediaQueryListEvent) => {
+			if (event.matches) popoverOpen = false;
+		};
+		wideScreen.addEventListener('change', closePopover);
+
 		const unsubscribe = subscribeToEvent('donation-alerts:donation', receiveDonation);
 		const unsubscribeConnect = onEventsConnect(syncDonations);
 
 		return () => {
+			wideScreen.removeEventListener('change', closePopover);
 			unsubscribe();
 			unsubscribeConnect();
 		};
 	});
 </script>
 
-<aside class={['inbox-list', className]}>
+<Popover.Root bind:open={popoverOpen}>
+	{#if !popoverOpen}
+		<aside class={['inbox-list', 'inbox-list_desktop', className]}>
+			{@render list()}
+		</aside>
+	{/if}
+
+	<Popover.Trigger class={['inbox-list__trigger', className]} aria-label="Входящие">
+		<Bell size="100%" />
+		{#if hasNewMessages}<span class="inbox-list__marker"></span>{/if}
+	</Popover.Trigger>
+	<Popover.Portal>
+		<Popover.Content class="inbox-list__popover" side="left" align="start" sideOffset={8}>
+			<aside class="inbox-list inbox-list_popup">
+				{@render list()}
+			</aside>
+		</Popover.Content>
+	</Popover.Portal>
+</Popover.Root>
+
+{#snippet list()}
 	<div class="inbox-list__header">
 		<h4 class="inbox-list__title">Входящие</h4>
 	</div>
@@ -186,7 +228,7 @@
 	{:else}
 		<p class="inbox-list__empty">Пока нет донатов или&nbsp;сообщений</p>
 	{/if}
-</aside>
+{/snippet}
 
 <ConfirmModal
 	open={pendingDelete !== null}
@@ -196,7 +238,7 @@
 />
 <MessageLinksModal
 	open={linksMessage !== null}
-	{links}
+	bind:links
 	bind:useVideoTitles
 	pending={creating}
 	onConfirm={createRequests}

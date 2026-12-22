@@ -57,6 +57,34 @@
       "when": 1796829952650,
       "tag": "0007_split_donation_times",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797256117129,
+      "tag": "0008_add_public_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797267990892,
+      "tag": "0009_queue_public_id_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797940159282,
+      "tag": "0010_add_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797944928492,
+      "tag": "0011_add_twitch_account",
+      "breakpoints": true
     }
   ]
 }

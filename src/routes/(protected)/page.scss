@@ -3,14 +3,18 @@
 .main {
 	position: relative;
 
-	padding: 20px 0;
+	padding: 48px 0 20px;
 	max-height: 100%;
 	display: flex;
 	flex-direction: column;
 	flex-grow: 1;
 
+	@media screen and (min-width: $BREAKPOINT_LG) {
+		padding: 20px 0;
+	}
+
 	&__list-header {
-		margin: 16px 0 4px;
+		margin: 16px 0 8px;
 		display: flex;
 		justify-content: space-between;
 
@@ -22,8 +26,37 @@
 	}
 
 	&__counters {
+		margin-left: auto;
 		display: flex;
 		gap: 8px;
+	}
+
+	&__tabs {
+		display: flex;
+		gap: 16px;
+	}
+
+	&__tab {
+		@include text-16;
+
+		padding: 0;
+
+		color: $COLOR_WHITE_1;
+
+		background: none;
+		border: none;
+
+		transition: all 0.3s ease;
+		cursor: pointer;
+
+		&:not(&_active):hover {
+			color: $COLOR_WHITE_3;
+		}
+
+		&_active {
+			color: $COLOR_BLUE_1;
+			cursor: default;
+		}
 	}
 
 	&__card-wrapper {
@@ -45,8 +78,18 @@
 	.main {
 		&__user-menu {
 			position: absolute;
-			top: 20px;
-			left: -46px;
+			top: 8px;
+			left: 0;
+
+			@media screen and (min-width: $BREAKPOINT_LG) {
+				top: 20px;
+				left: unset;
+				right: calc(100% + 14px);
+			}
+		}
+
+		&__queue-settings {
+			margin-right: 12px;
 		}
 
 		&__requests-list {
@@ -57,11 +100,17 @@
 			margin-top: auto;
 		}
 
-		&__inbox-list {
+		& &__inbox-list {
 			position: absolute;
-			top: 20px;
-			bottom: 20px;
-			left: calc(100% + 14px);
+			top: 8px;
+			right: 0;
+
+			@media screen and (min-width: $BREAKPOINT_LG) {
+				top: 20px;
+				right: unset;
+				left: calc(100% + 14px);
+				bottom: 20px;
+			}
 		}
 	}
 }

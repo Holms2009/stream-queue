@@ -12,26 +12,25 @@
 	&__list-item {
 		@include text-14;
 
-		position: relative;
+		padding: 4px 12px;
 
-		padding-left: 16px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+
+		border: 1px solid $COLOR_GRAY_1;
+		border-radius: $RADIUS_SMALL;
+
+		&_urgent {
+			border-color: $COLOR_YELLOW_1;
+		}
+	}
+
+	&__item-wrapper {
+		overflow: hidden;
+
 		display: flex;
 		flex-direction: column;
-
-		&::before {
-			content: '';
-
-			position: absolute;
-			top: 6px;
-			left: 6px;
-
-			width: 4px;
-			height: 4px;
-			display: block;
-
-			background-color: $COLOR_BLUE_1;
-			border-radius: 50%;
-		}
 	}
 
 	&__link-url {
@@ -47,6 +46,33 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	&__urgent-toggle {
+		margin-left: 20px;
+		padding: 0;
+		width: 20px;
+		height: 20px;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		flex-shrink: 0;
+
+		color: $COLOR_WHITE_1;
+		background: none;
+		border: none;
+		border-radius: 2px;
+
+		cursor: pointer;
+
+		&:disabled {
+			pointer-events: none;
+			cursor: default;
+		}
+	}
+
+	&__list-item_urgent &__urgent-toggle {
+		color: $COLOR_YELLOW_1;
 	}
 
 	&__buttons {

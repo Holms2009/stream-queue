@@ -10,9 +10,14 @@ import {
 	updateRequest
 } from '@db/actions/request';
 import type { requestsTable } from '@db/schema';
+import { publishEvent } from '@server/services/events';
 
 import type { AppErrors } from '../utils/errors';
-import { moveRequest as reorderRequests, sameRequestGroup } from '../utils/request';
+import {
+	getNextHistoryPosition,
+	moveRequest as reorderRequests,
+	sameRequestGroup
+} from '../utils/request';
 import type { CreateRequestData, updateRequestStatusesSchema } from '../utils/request/validation';
 import { createRequestSchema, requestPositionSchema } from '../utils/request/validation';
 
@@ -23,20 +28,29 @@ export async function updateRequestStatuses(
 	queueId: number,
 	changes: z.output<typeof updateRequestStatusesSchema>['changes']
 ) {
-	return await db.transaction(async (transaction) => {
+	const updated = await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 		if (!queue) return false;
 		for (const change of changes) {
 			if (!(await getRequest(change.requestId, queue.id, transaction))) return false;
 		}
 		for (const change of changes) {
-			await updateRequest(change.requestId, {
-				status: change.status,
-				position: change.position ?? null
-			}, transaction);
+			const historyPosition =
+				change.status === 'completed' || change.status === 'deleted'
+					? getNextHistoryPosition(await getQueueRequests(userId, queueId, transaction))
+					: (change.position ?? null);
+			await updateRequest(
+				change.requestId,
+				{ status: change.status, position: historyPosition },
+				transaction
+			);
 		}
 		return true;
 	});
+
+	if (updated) publishEvent(`queue:${queueId}`, 'queue:updated', null);
+
+	return updated;
 }
 
 export async function moveRequest(
@@ -45,7 +59,7 @@ export async function moveRequest(
 	requestId: number,
 	position: number
 ) {
-	return await db.transaction(async (transaction) => {
+	const updated = await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 
 		if (!queue) return false;
@@ -69,6 +83,10 @@ export async function moveRequest(
 
 		return true;
 	});
+
+	if (updated) publishEvent(`queue:${queueId}`, 'queue:updated', null);
+
+	return updated;
 }
 
 export async function createRequest({
@@ -92,6 +110,8 @@ export async function createRequest({
 
 	if (!added) return { success: false as const, reason: 'queue-not-found' as const };
 
+	publishEvent(`queue:${queueId}`, 'queue:updated', null);
+
 	return { success: true as const };
 }
 
@@ -107,6 +127,9 @@ export async function activateRequest({
 	activeRequestStatus?: 'completed' | 'deferred';
 }) {
 	const activated = await activateRequestInQueue(userId, queueId, requestId, activeRequestStatus);
+
+	if (activated) publishEvent(`queue:${queueId}`, 'queue:updated', null);
+
 	return { success: activated };
 }
 
@@ -127,15 +150,17 @@ export async function changeRequestStatus({
 	if (!parsedPosition.success) {
 		return { success: false as const };
 	}
-	return {
-		success: await changeStatusInQueue(
-			userId,
-			queueId,
-			requestId,
-			status,
-			parsedPosition.data ?? null
-		)
-	};
+	const success = await changeStatusInQueue(
+		userId,
+		queueId,
+		requestId,
+		status,
+		parsedPosition.data ?? null
+	);
+
+	if (success) publishEvent(`queue:${queueId}`, 'queue:updated', null);
+
+	return { success };
 }
 
 async function addRequest(userId: number, queueId: number, data: CreateRequestData) {
@@ -171,7 +196,7 @@ export async function changeRequestUrgency(
 	requestId: number,
 	isUrgent: boolean
 ) {
-	return await db.transaction(async (transaction) => {
+	const updated = await db.transaction(async (transaction) => {
 		const queue = await getQueue(userId, queueId, transaction, true);
 
 		if (!queue) return false;
@@ -190,6 +215,10 @@ export async function changeRequestUrgency(
 
 		return true;
 	});
+
+	if (updated) publishEvent(`queue:${queueId}`, 'queue:updated', null);
+
+	return updated;
 }
 
 async function changeStatusInQueue(
@@ -208,7 +237,11 @@ async function changeStatusInQueue(
 
 		if (!selected) return false;
 
-		await updateRequest(selected.id, { status, position }, transaction);
+		const nextPosition =
+			status === 'completed' || status === 'deleted'
+				? getNextHistoryPosition(await getQueueRequests(userId, queueId, transaction))
+				: position;
+		await updateRequest(selected.id, { status, position: nextPosition }, transaction);
 
 		return true;
 	});
@@ -235,7 +268,7 @@ async function activateRequestInQueue(
 			const position =
 				activeRequestStatus === 'deferred'
 					? ((await getLastRequestPosition(queue.id, 'deferred', transaction)) ?? 0) + 1
-					: null;
+					: getNextHistoryPosition(await getQueueRequests(userId, queueId, transaction));
 			await updateRequest(active.id, { status: activeRequestStatus, position }, transaction);
 		}
 

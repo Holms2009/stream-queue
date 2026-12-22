@@ -15,6 +15,7 @@ export const usersTable = pgTable('users', {
 	id: integer().primaryKey().generatedAlwaysAsIdentity(),
 	email: varchar({ length: 255 }).notNull().unique(),
 	emailVerified: boolean().default(false).notNull(),
+	isAdmin: boolean().default(false).notNull(),
 	passwordHash: varchar({ length: 255 }).notNull(),
 	lastEmailVerifyRequestAt: timestamp('lastEmailVerifyRequestAt', { withTimezone: true }),
 	updatedAt: timestamp('updatedAt', { withTimezone: true })
@@ -33,6 +34,20 @@ export const usersDataTable = pgTable('users_data', {
 	avatar: varchar({ length: 255 }),
 	displayName: varchar({ length: 255 }),
 	createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow().notNull()
+});
+
+export const twitchAccountsTable = pgTable('twitch_accounts', {
+	id: integer().primaryKey().generatedAlwaysAsIdentity(),
+	userId: integer()
+		.references(() => usersTable.id, { onDelete: 'cascade' })
+		.notNull()
+		.unique(),
+	accountId: text().notNull(),
+	accountName: text().notNull(),
+	accessToken: text().notNull(),
+	refreshToken: text().notNull(),
+	expiresAt: timestamp('expiresAt', { withTimezone: true }).notNull(),
+	accessRevoked: boolean().default(false).notNull()
 });
 
 export const donationAlertsAccountsTable = pgTable('donation_alerts_accounts', {
@@ -119,6 +134,9 @@ export const queuesTable = pgTable(
 		userId: integer()
 			.references(() => usersTable.id, { onDelete: 'cascade' })
 			.notNull(),
+		title: text(),
+		description: text(),
+		publicId: uuid().defaultRandom().notNull().unique(),
 		createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow().notNull()
 	},
 	(table) => [index('queues_user_created_id_idx').on(table.userId, table.createdAt, table.id)]

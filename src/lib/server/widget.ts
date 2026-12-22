@@ -1,7 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
 import { db } from '@db';
-import { getLatestQueueWithRequests } from '@db/actions/queue';
 import { getUserByID } from '@db/actions/user';
 import {
 	getWidgetKey,
@@ -9,6 +8,7 @@ import {
 	insertWidgetKey,
 	updateWidgetKey
 } from '@db/actions/widget';
+import { getLatestQueueWithRequests } from '@server/queue';
 import { REQUEST_COUNTER_WIDGET } from '@utils/widget/validation';
 
 export async function issueWidgetKey(userId: number, widgetType: string) {

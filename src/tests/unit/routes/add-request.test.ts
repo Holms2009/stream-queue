@@ -5,7 +5,7 @@ import { QUEUE } from '../../mock/queue';
 import { SESSION } from '../../mock/session';
 
 vi.mock('@server/request', () => ({ createRequest: vi.fn() }));
-vi.mock('@db/actions/queue', () => ({ getLatestQueueWithRequests: vi.fn() }));
+vi.mock('@server/queue', () => ({ getLatestQueueWithRequests: vi.fn() }));
 vi.mock('@db/actions/session', () => ({ deleteSession: vi.fn() }));
 vi.mock('@server/auth/session', () => ({ deleteSessionTokenCookie: vi.fn() }));
 

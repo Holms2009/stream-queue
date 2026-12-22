@@ -1,0 +1,145 @@
+@use '/src/lib/styles/index' as *;
+
+.public-queue {
+	padding: 16px 0 32px;
+
+	&__connection-status {
+		@include text-14;
+
+		margin-bottom: 12px;
+
+		color: $COLOR_YELLOW_1;
+	}
+
+	&__logo {
+		padding-bottom: 8px;
+
+		border-bottom: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__header {
+		margin-top: 12px;
+		padding-bottom: 12px;
+
+		border-bottom: 1px solid $COLOR_GRAY_1;
+	}
+
+	&__title {
+		@include heading-5;
+	}
+
+	&__description {
+		@include text-16;
+
+		margin-top: 4px;
+
+		color: $COLOR_WHITE_3;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	&__section {
+		margin-top: 16px;
+	}
+
+	&__section-header {
+		margin-bottom: 8px;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+
+		&:has(.public-queue__counters) {
+			padding-bottom: 4px;
+
+			border-bottom: 1px solid $COLOR_GRAY_1;
+		}
+	}
+
+	&__section-title {
+		@include heading-6;
+	}
+
+	&__counters {
+		@include text-14;
+
+		display: flex;
+		align-items: center;
+		gap: 4px;
+
+		color: $COLOR_WHITE_3;
+
+		div {
+			height: 16px;
+		}
+	}
+
+	&__item {
+		padding: 8px 12px;
+
+		background-color: $COLOR_BLACK_2;
+		border-radius: $RADIUS_SMALL;
+		box-shadow: $SHADOW_LIGHT;
+
+		&_active {
+			background: linear-gradient(135deg, $COLOR_BLUE_1_HOVER, $COLOR_BLUE_1);
+		}
+	}
+
+	&__list {
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		list-style: none;
+	}
+
+	&__item {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+
+	&__index {
+		@include heading-5;
+
+		width: 30px;
+
+		color: $COLOR_GRAY_2;
+		text-align: center;
+	}
+
+	&__request {
+		display: flex;
+		flex-direction: column;
+	}
+
+	&__request-title {
+		@include heading-6;
+
+		overflow-wrap: anywhere;
+	}
+
+	&__request-details {
+		margin-top: 4px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	&__viewer,
+	&__empty {
+		@include text-14;
+
+		color: $COLOR_WHITE_3;
+	}
+
+	&__urgent {
+		@include text-14;
+
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		color: $COLOR_YELLOW_1;
+	}
+}

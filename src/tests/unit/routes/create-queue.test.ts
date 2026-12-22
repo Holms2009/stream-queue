@@ -11,7 +11,14 @@ function event(userId: number | null) {
 describe('API создания очереди', () => {
 	beforeEach(() => vi.resetAllMocks());
 	it('создаёт очередь пользователя из сессии', async () => {
-		vi.mocked(addQueue).mockResolvedValue({ id: 1, userId: 42, createdAt: new Date() });
+		vi.mocked(addQueue).mockResolvedValue({
+			id: 1,
+			userId: 42,
+			title: null,
+			description: null,
+			publicId: '00000000-0000-4000-8000-000000000001',
+			createdAt: new Date()
+		});
 		const response = await POST(event(42));
 		expect(response.status).toBe(200);
 		expect(addQueue).toHaveBeenCalledExactlyOnceWith(42);

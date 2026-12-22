@@ -1,5 +1,6 @@
 <script lang="ts">
 	import daLogo from '@assets/svg/donationalerts.svg';
+	import twitchLogo from '@assets/svg/twitch.svg';
 	import { CircleCheck, CircleX } from '@lucide/svelte';
 	import { z } from 'zod';
 
@@ -7,7 +8,8 @@
 	import { resolve } from '$app/paths';
 
 	import { Button, Input } from '@atoms';
-	import { DonationAlertsConnection, WidgetLink } from '@molecules';
+	import { WidgetLink } from '@molecules';
+	import { DonationAlertsConnection, TwitchConnection } from '@organisms';
 	import { changePassword, resendEmailVerification } from '@utils/auth/api';
 	import { changePasswordSchema } from '@utils/auth/validation';
 
@@ -190,6 +192,14 @@
 				<span class="settings__label">DonationAlerts</span>
 			</div>
 			<DonationAlertsConnection />
+		</div>
+
+		<div class="settings__row">
+			<div class="settings__label-wrapper">
+				<img class="settings__label-icon" src={twitchLogo} alt="" />
+				<span class="settings__label">Twitch</span>
+			</div>
+			<TwitchConnection />
 		</div>
 	</div>
 	<a class="settings__back" href={resolve('/(protected)')}>Назад</a>

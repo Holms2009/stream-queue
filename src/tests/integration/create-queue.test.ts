@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '@db';
-import { addQueue, getLatestQueueWithRequests } from '@db/actions/queue';
+import { addQueue } from '@db/actions/queue';
+import { getLatestQueueWithRequests } from '@server/queue';
 import { queuesTable, requestsTable, usersTable } from '@db/schema';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';

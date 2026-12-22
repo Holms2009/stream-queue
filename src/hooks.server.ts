@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 
+import { building } from '$app/env';
 import { resolve as resolvePath } from '$app/paths';
 
 import { getUserDataByUserId } from '@db/actions/user';
@@ -9,6 +10,7 @@ import {
 	setSessionTokenCookie,
 	validateSessionToken
 } from '@server/auth/session';
+import { startTwitchValidation } from '@server/services/twitch/worker';
 
 const GUEST_ROUTES = new Set(['/login', '/register']);
 const PUBLIC_ROUTES = new Set([
@@ -19,8 +21,14 @@ const PUBLIC_ROUTES = new Set([
 	'/forgot-password',
 	'/reset-password',
 	'/widgets/request-counter/[token]',
-	'/api/widgets/request-counter/[token]'
+	'/api/widgets/request-counter/[token]',
+	'/queues/[publicId]',
+	'/queues/[publicId]/events'
 ]);
+
+export function init() {
+	if (!building) startTwitchValidation();
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.session = null;
@@ -44,6 +52,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 					id: userData.userId,
 					email: userData.email,
 					emailVerified: userData.emailVerified,
+					isAdmin: userData.isAdmin,
 					displayName: userData.displayName,
 					avatar: userData.avatar
 				};

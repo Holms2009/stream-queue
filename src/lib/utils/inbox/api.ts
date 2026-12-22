@@ -1,4 +1,4 @@
-import type { MessageLink } from './index';
+import type { MessageRequestLink } from './index';
 
 export async function deleteDonation(id: number): Promise<void> {
 	const response = await fetch('/api/donation-alerts/donations/delete', {
@@ -24,7 +24,7 @@ export async function createDonationRequests(data: {
 	id: number;
 	queueId: number;
 	useVideoTitles: boolean;
-	links: MessageLink[];
+	links: MessageRequestLink[];
 }): Promise<void> {
 	const response = await fetch('/api/donation-alerts/donations/create-requests', {
 		method: 'POST',
