@@ -15,6 +15,21 @@ export async function getUserByID(
 	return row.length ? row[0] : null;
 }
 
+export async function getUsers() {
+	return db
+		.select({
+			id: usersTable.id,
+			email: usersTable.email,
+			emailVerified: usersTable.emailVerified,
+			isAdmin: usersTable.isAdmin,
+			displayName: usersDataTable.displayName,
+			createdAt: usersTable.createdAt
+		})
+		.from(usersTable)
+		.leftJoin(usersDataTable, eq(usersTable.id, usersDataTable.userId))
+		.orderBy(usersTable.id);
+}
+
 export async function getUserByEmail(email: string) {
 	const row = await db.select().from(usersTable).where(eq(usersTable.email, email));
 
@@ -56,6 +71,7 @@ async function getUserData(condition: ReturnType<typeof eq>): Promise<TUserData 
 			userId: usersDataTable.userId,
 			email: usersTable.email,
 			emailVerified: usersTable.emailVerified,
+			isAdmin: usersTable.isAdmin,
 			displayName: usersDataTable.displayName,
 			avatar: usersDataTable.avatar,
 			createdAt: usersDataTable.createdAt

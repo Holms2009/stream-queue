@@ -1,0 +1,28 @@
+@use '/src/lib/styles/index' as *;
+
+.admin {
+	padding: 20px 0;
+	min-width: 0;
+
+	&__title {
+		@include heading-4;
+
+		margin-bottom: 16px;
+	}
+
+	&__table-wrapper {
+		overflow-x: auto;
+	}
+
+	&__table {
+		width: 100%;
+		border-collapse: collapse;
+		text-align: left;
+
+		th,
+		td {
+			padding: 8px 12px;
+			border-bottom: 1px solid $COLOR_GRAY_1;
+		}
+	}
+}

@@ -15,6 +15,7 @@ export const usersTable = pgTable('users', {
 	id: integer().primaryKey().generatedAlwaysAsIdentity(),
 	email: varchar({ length: 255 }).notNull().unique(),
 	emailVerified: boolean().default(false).notNull(),
+	isAdmin: boolean().default(false).notNull(),
 	passwordHash: varchar({ length: 255 }).notNull(),
 	lastEmailVerifyRequestAt: timestamp('lastEmailVerifyRequestAt', { withTimezone: true }),
 	updatedAt: timestamp('updatedAt', { withTimezone: true })

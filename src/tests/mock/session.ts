@@ -10,6 +10,7 @@ export const SESSION = {
 		userId: 15,
 		email: 'user@example.com',
 		emailVerified: false,
+		isAdmin: false,
 		displayName: 'User',
 		avatar: null,
 		createdAt: new Date('2025-01-01T00:00:00.000Z')
