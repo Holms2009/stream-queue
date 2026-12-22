@@ -139,17 +139,16 @@ export async function getTwitchConnection(userId: number) {
 }
 
 export async function sendTwitchMessage(userId: number, text: string) {
-	const parsed = twitchMessageSchema.safeParse(text);
-
-	if (!parsed.success) {
-		return { status: 'invalid' as const, reason: parsed.error.issues[0].message };
-	}
-
 	return runTwitchOperation(userId, async () => {
 		const account = await getTwitchAccount(userId);
 
 		if (!account) return { status: 'disconnected' as const };
 		if (account.accessRevoked) return { status: 'revoked' as const };
+
+		const parsed = twitchMessageSchema.safeParse(text);
+		if (!parsed.success) {
+			return { status: 'invalid' as const, reason: parsed.error.issues[0].message };
+		}
 
 		let accessToken: string;
 

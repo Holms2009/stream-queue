@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { chatMessageTextSchema } from '@utils/chat/validation';
+
 export const twitchTokensSchema = z.object({
 	access_token: z.string().min(1),
 	refresh_token: z.string().min(1),
@@ -14,11 +16,10 @@ export const twitchTokenValidationSchema = z.object({
 	expires_in: z.number().nonnegative()
 });
 
-export const twitchMessageSchema = z
-	.string()
-	.trim()
-	.min(1, 'Сообщение не должно быть пустым')
-	.max(500, 'Сообщение не должно превышать 500 символов');
+export const twitchMessageSchema = chatMessageTextSchema.max(
+	500,
+	'Сообщение не должно превышать 500 символов'
+);
 
 export const twitchChatMessageResponseSchema = z.object({
 	data: z
