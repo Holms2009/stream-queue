@@ -1,11 +1,13 @@
 <script lang="ts">
-	import { Check, Copy, Tags, Volleyball } from '@lucide/svelte';
+	import { Check, Copy, MessageSquareShare, Tags, Volleyball } from '@lucide/svelte';
 
 	import { Button, IconButton } from '@atoms';
 	import type { TRequest } from '@server/db/types';
+	import { sendChatMessage } from '@utils/chat/api';
+	import type { ChatMessageResult } from '@utils/chat/types';
 
 	import { copyToClipboard } from '../../../utils';
-	import { notifyError, notifySuccess } from '../../../utils/notifications';
+	import { notifyError, notifySuccess, notifyWarning } from '../../../utils/notifications';
 
 	type Props = {
 		data: TRequest;
@@ -26,6 +28,49 @@
 		onDefer,
 		onComplete
 	}: Props = $props();
+	let sending = $state(false);
+
+	const DELIVERY_ERRORS = {
+		disconnected: 'Аккаунт не подключён',
+		revoked: 'Подключите аккаунт заново',
+		'rate-limited': 'Превышен лимит отправки сообщений. Попробуйте позже',
+		unavailable: 'Не удалось проверить подключение. Попробуйте позже'
+	};
+
+	function notifySendResult(result: ChatMessageResult) {
+		if (result.status === 'sent') {
+			notifySuccess(`Сообщение отправлено в ${result.name}`);
+			return;
+		}
+
+		if (result.status === 'unknown') {
+			notifyWarning(`${result.name}: отправка не подтверждена. Перед повтором проверьте чат`);
+			return;
+		}
+
+		const reason = 'reason' in result ? result.reason : DELIVERY_ERRORS[result.status];
+		notifyError(`${result.name}: ${reason}`);
+	}
+
+	async function handleSendToChats() {
+		if (sending || disabled) return;
+		sending = true;
+
+		try {
+			const results = await sendChatMessage(data.title);
+
+			if (!results.length) {
+				notifyWarning('Нет подключённых чатов');
+				return;
+			}
+
+			for (const result of results) notifySendResult(result);
+		} catch {
+			notifyWarning('Не удалось получить результат отправки. Перед повтором проверьте чаты');
+		} finally {
+			sending = false;
+		}
+	}
 
 	async function copyValue(value: string) {
 		try {
@@ -53,6 +98,14 @@
 		<Volleyball class="active-request-card__icon" size={20} />
 		<h6 class="active-request-card__label">Сейчас выполняется</h6>
 		<div class="active-request-card__actions">
+			<IconButton
+				class="active-request-card__action"
+				tooltip="Название в чаты"
+				onclick={handleSendToChats}
+				disabled={disabled || sending}
+			>
+				<MessageSquareShare size="100%" />
+			</IconButton>
 			<IconButton
 				class="active-request-card__action"
 				tooltip="Копировать ссылку"

@@ -4,7 +4,10 @@ import { db } from '@db';
 import { twitchAccountsTable } from '@db/schema';
 import type { TDatabaseTransaction, TTwitchAccount } from '@db/types';
 
-export async function getTwitchAccount(userId: number, transaction?: TDatabaseTransaction) {
+export async function getTwitchAccount(
+	userId: number,
+	transaction?: TDatabaseTransaction
+): Promise<TTwitchAccount | null> {
 	const [account] = await (transaction ?? db)
 		.select()
 		.from(twitchAccountsTable)
@@ -34,9 +37,9 @@ export async function saveTwitchAccount(
 export async function updateTwitchAccount(
 	userId: number,
 	fields: Partial<Omit<TTwitchAccount, 'id' | 'userId'>>,
-	transaction: TDatabaseTransaction
+	transaction?: TDatabaseTransaction
 ) {
-	await transaction
+	await (transaction ?? db)
 		.update(twitchAccountsTable)
 		.set(fields)
 		.where(eq(twitchAccountsTable.userId, userId));
