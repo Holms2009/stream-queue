@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getTwitchAccount, updateTwitchAccount } from '@db/actions/twitch';
+import { deleteTwitchAccount, getTwitchAccount, updateTwitchAccount } from '@db/actions/twitch';
 import { getUserByID } from '@db/actions/user';
 import type { TTwitchAccount } from '@db/types';
-import { getTwitchConnection } from '@server/services/twitch';
+import { disconnectTwitch, getTwitchConnection } from '@server/services/twitch';
 import {
 	refreshTwitchTokens,
 	TwitchApiError,
@@ -31,10 +31,12 @@ vi.mock('@server/services/twitch/api', async (importOriginal) => ({
 
 describe('состояние подключения Twitch', () => {
 	const expiresAt = new Date('2030-01-01');
+	let account: TTwitchAccount | null;
+
 	beforeEach(() => {
 		vi.resetAllMocks();
 		vi.mocked(getUserByID).mockResolvedValue({ id: 1 } as Awaited<ReturnType<typeof getUserByID>>);
-		vi.mocked(getTwitchAccount).mockResolvedValue({
+		account = {
 			id: 1,
 			userId: 1,
 			accountId: '42',
@@ -43,7 +45,14 @@ describe('состояние подключения Twitch', () => {
 			accessToken: encryptTwitchToken('old-access'),
 			refreshToken: encryptTwitchToken('old-refresh'),
 			expiresAt: new Date('2020-01-01')
-		} satisfies TTwitchAccount);
+		};
+		vi.mocked(getTwitchAccount).mockImplementation(async () => (account ? { ...account } : null));
+		vi.mocked(updateTwitchAccount).mockImplementation(async (_userId, fields) => {
+			if (account) account = { ...account, ...fields };
+		});
+		vi.mocked(deleteTwitchAccount).mockImplementation(async () => {
+			account = null;
+		});
 	});
 
 	it('обновляет и сохраняет оба токена после отказа в проверке старого', async () => {
@@ -67,7 +76,7 @@ describe('состояние подключения Twitch', () => {
 			new TwitchApiError(400, 'token', 'Invalid refresh token')
 		);
 		expect(await getTwitchConnection(1)).toEqual({ status: 'revoked', name: 'streamer' });
-		expect(updateTwitchAccount).toHaveBeenCalledWith(1, { accessRevoked: true }, expect.anything());
+		expect(updateTwitchAccount).toHaveBeenCalledWith(1, { accessRevoked: true });
 	});
 
 	it('сохраняет новые токены и не помечает доступ отозванным при ошибке сети', async () => {
@@ -84,5 +93,56 @@ describe('состояние подключения Twitch', () => {
 		expect(decryptTwitchToken(fields.accessToken!)).toBe('new-access');
 		expect(decryptTwitchToken(fields.refreshToken!)).toBe('new-refresh');
 		expect(fields.accessRevoked).toBeUndefined();
+	});
+
+	it('обновляет токены один раз при одновременных проверках одного пользователя', async () => {
+		const refresh = Promise.withResolvers<Awaited<ReturnType<typeof refreshTwitchTokens>>>();
+		vi.mocked(validateTwitchToken).mockImplementation(async (accessToken) => {
+			if (accessToken === 'old-access') throw new TwitchApiError(401, 'validate');
+			return { id: '42', name: 'streamer', expiresAt };
+		});
+		vi.mocked(refreshTwitchTokens).mockReturnValue(refresh.promise);
+		const checks = Promise.allSettled([getTwitchConnection(1), getTwitchConnection(1)]);
+
+		try {
+			await vi.waitFor(() => expect(refreshTwitchTokens).toHaveBeenCalledTimes(1));
+		} finally {
+			refresh.resolve({ accessToken: 'new-access', refreshToken: 'new-refresh', expiresAt });
+			await checks;
+		}
+
+		expect(await checks).toEqual([
+			{ status: 'fulfilled', value: { status: 'connected', name: 'streamer' } },
+			{ status: 'fulfilled', value: { status: 'connected', name: 'streamer' } }
+		]);
+		expect(refreshTwitchTokens).toHaveBeenCalledTimes(1);
+		expect(refreshTwitchTokens).toHaveBeenCalledWith('old-refresh');
+		expect(vi.mocked(validateTwitchToken).mock.calls.map(([token]) => token)).toEqual([
+			'old-access',
+			'new-access',
+			'new-access'
+		]);
+	});
+
+	it('отключает аккаунт после незавершённой проверки, даже если проверка завершается ошибкой', async () => {
+		const validation = Promise.withResolvers<Awaited<ReturnType<typeof validateTwitchToken>>>();
+		vi.mocked(validateTwitchToken).mockReturnValue(validation.promise);
+		const check = getTwitchConnection(1);
+		let disconnect: Promise<void> | undefined;
+
+		try {
+			await vi.waitFor(() => expect(validateTwitchToken).toHaveBeenCalledTimes(1));
+			disconnect = disconnectTwitch(1);
+			await new Promise<void>((resolve) => setTimeout(resolve, 0));
+			expect(deleteTwitchAccount).not.toHaveBeenCalled();
+		} finally {
+			validation.reject(new Error('network error'));
+			await Promise.allSettled([check, disconnect]);
+		}
+
+		expect(await check).toEqual({ status: 'unavailable' });
+		await disconnect;
+		expect(deleteTwitchAccount).toHaveBeenCalledTimes(1);
+		expect(await getTwitchConnection(1)).toEqual({ status: 'disconnected' });
 	});
 });

@@ -1,0 +1,30 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment
+        type: choice
+        required: true
+        default: stage
+        options:
+          - stage
+          - prod
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge master into target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/merges" \
+            -f base="$TARGET" \
+            -f head=master \
+            -f commit_message="Deploy master to $TARGET"
