@@ -6,6 +6,7 @@ import {
 	updateTwitchAccount
 } from '@db/actions/twitch';
 import { getUserByID } from '@db/actions/user';
+import type { TDatabaseTransaction, TTwitchAccount } from '@db/types';
 
 import {
 	exchangeTwitchCode,
@@ -44,44 +45,62 @@ export async function disconnectTwitch(userId: number) {
 	});
 }
 
+async function validateTwitchConnection(
+	account: TTwitchAccount,
+	accessToken: string,
+	transaction: TDatabaseTransaction
+) {
+	let identity;
+
+	try {
+		identity = await validateTwitchToken(accessToken);
+	} catch (error) {
+		if (
+			!(error instanceof TwitchApiError) ||
+			error.operation !== 'validate' ||
+			error.status !== 401
+		) {
+			throw error;
+		}
+
+		const tokens = await refreshTwitchTokens(decryptTwitchToken(account.refreshToken));
+
+		await updateTwitchAccount(
+			account.userId,
+			{
+				accessToken: encryptTwitchToken(tokens.accessToken),
+				refreshToken: encryptTwitchToken(tokens.refreshToken),
+				expiresAt: tokens.expiresAt
+			},
+			transaction
+		);
+		identity = await validateTwitchToken(tokens.accessToken);
+	}
+
+	if (identity.id !== account.accountId) throw new TwitchApiError(401, 'validate');
+	if (identity.name !== account.accountName) {
+		await updateTwitchAccount(account.userId, { accountName: identity.name }, transaction);
+	}
+
+	return identity;
+}
+
 export async function getTwitchConnection(userId: number) {
 	return db.transaction(async (transaction) => {
 		const user = await getUserByID(userId, transaction, true);
+
 		if (!user) return { status: 'disconnected' as const };
+
 		const account = await getTwitchAccount(userId, transaction);
+
 		if (!account) return { status: 'disconnected' as const };
 		if (account.accessRevoked) return { status: 'revoked' as const, name: account.accountName };
 
-		let accessToken = decryptTwitchToken(account.accessToken);
-		try {
-			let identity;
-			try {
-				identity = await validateTwitchToken(accessToken);
-			} catch (error) {
-				if (
-					!(error instanceof TwitchApiError) ||
-					error.operation !== 'validate' ||
-					error.status !== 401
-				)
-					throw error;
-				const tokens = await refreshTwitchTokens(decryptTwitchToken(account.refreshToken));
-				accessToken = tokens.accessToken;
-				await updateTwitchAccount(
-					userId,
-					{
-						accessToken: encryptTwitchToken(tokens.accessToken),
-						refreshToken: encryptTwitchToken(tokens.refreshToken),
-						expiresAt: tokens.expiresAt
-					},
-					transaction
-				);
-				identity = await validateTwitchToken(accessToken);
-			}
+		const accessToken = decryptTwitchToken(account.accessToken);
 
-			if (identity.id !== account.accountId) throw new TwitchApiError(401, 'validate');
-			if (identity.name !== account.accountName) {
-				await updateTwitchAccount(userId, { accountName: identity.name }, transaction);
-			}
+		try {
+			const identity = await validateTwitchConnection(account, accessToken, transaction);
+
 			return { status: 'connected' as const, name: identity.name };
 		} catch (error) {
 			const invalidRefresh =
@@ -89,12 +108,16 @@ export async function getTwitchConnection(userId: number) {
 				error.operation === 'token' &&
 				(error.status === 401 ||
 					(error.status === 400 && error.detail?.toLowerCase().includes('invalid refresh token')));
+
 			const invalidAccess =
 				error instanceof TwitchApiError && error.operation === 'validate' && error.status === 401;
+
 			if (invalidRefresh || invalidAccess) {
 				await updateTwitchAccount(userId, { accessRevoked: true }, transaction);
+
 				return { status: 'revoked' as const, name: account.accountName };
 			}
+
 			return { status: 'unavailable' as const };
 		}
 	});

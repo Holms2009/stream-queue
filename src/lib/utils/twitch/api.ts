@@ -1,7 +1,6 @@
-export type TwitchConnection =
-	{ status: 'disconnected' } | { status: 'connected' | 'revoked'; name: string };
+import type { ServiceConnection } from '@utils/service-connection/types';
 
-export async function getTwitchConnection(): Promise<TwitchConnection> {
+export async function getTwitchConnection(): Promise<ServiceConnection> {
 	const response = await fetch('/api/twitch');
 
 	if (!response.ok || response.redirected) {

@@ -20,16 +20,23 @@ function authorizationResponse(result: 'connected' | 'denied' | 'error', status 
 
 export const GET: RequestHandler = async ({ locals, cookies, url }) => {
 	if (!locals.session) return new Response(null, { status: 401 });
+
 	const state = url.searchParams.get('state');
 	const cookie = cookies.get('sq_twitch_state');
+
 	cookies.delete('sq_twitch_state', { path: '/api/twitch/callback' });
+
 	if (!state || !cookie || !isValidOAuthState(state, cookie, locals.session.id)) {
 		return authorizationResponse('error', 400);
 	}
+
 	const code = url.searchParams.get('code');
+
 	if (!code) return authorizationResponse('denied');
+
 	try {
 		await connectTwitch(locals.session.userId, code);
+
 		return authorizationResponse('connected');
 	} catch {
 		return authorizationResponse('error', 502);

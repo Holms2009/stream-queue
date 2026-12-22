@@ -32,6 +32,7 @@ function getConfig() {
 export function getTwitchAuthorizationUrl(state: string) {
 	const { clientId, redirectUri } = getConfig();
 	const url = new URL(`${AUTH_URL}/authorize`);
+
 	url.search = new URLSearchParams({
 		client_id: clientId,
 		redirect_uri: redirectUri,
@@ -39,11 +40,13 @@ export function getTwitchAuthorizationUrl(state: string) {
 		scope: SCOPE,
 		state
 	}).toString();
+
 	return url.href;
 }
 
 async function getTokens(params: Record<string, string>): Promise<TwitchTokens> {
 	const { clientId, clientSecret } = getConfig();
+
 	const response = await fetch(`${AUTH_URL}/token`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -51,7 +54,9 @@ async function getTokens(params: Record<string, string>): Promise<TwitchTokens> 
 		redirect: 'error',
 		signal: AbortSignal.timeout(10000)
 	});
+
 	const data: unknown = await response.json();
+
 	if (!response.ok) {
 		const detail =
 			data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
@@ -59,7 +64,9 @@ async function getTokens(params: Record<string, string>): Promise<TwitchTokens> 
 				: undefined;
 		throw new TwitchApiError(response.status, 'token', detail);
 	}
+
 	const tokens = twitchTokensSchema.parse(data);
+
 	return {
 		accessToken: tokens.access_token,
 		refreshToken: tokens.refresh_token,
@@ -85,11 +92,15 @@ export async function validateTwitchToken(accessToken: string) {
 		redirect: 'error',
 		signal: AbortSignal.timeout(10000)
 	});
+
 	if (!response.ok) throw new TwitchApiError(response.status, 'validate');
+
 	const data = twitchTokenValidationSchema.parse(await response.json());
+
 	if (data.client_id !== getConfig().clientId || !data.scopes.includes(SCOPE)) {
 		throw new TwitchApiError(401, 'validate', 'Неверное приложение или разрешение');
 	}
+
 	return {
 		id: data.user_id,
 		name: data.login,

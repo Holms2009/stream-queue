@@ -1,6 +1,6 @@
 @use '/src/lib/styles/index' as *;
 
-.twitch-connection {
+.service-connection {
 	@include text-16;
 
 	display: flex;
@@ -22,12 +22,12 @@
 
 	&__acc-name {
 		font-weight: 700;
-		color: #9146ff;
+		color: var(--service-color);
 	}
 }
 
 :global {
-	.twitch-connection {
+	.service-connection {
 		& &__button {
 			color: $COLOR_BLUE_1;
 		}

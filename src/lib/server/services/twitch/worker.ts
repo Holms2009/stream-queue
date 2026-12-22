@@ -18,11 +18,13 @@ async function validateAccounts() {
 	running = true;
 	try {
 		const accounts = await getTwitchAccountUserIds();
+
 		for (let index = 0; index < accounts.length; index += 10) {
 			const batch = accounts.slice(index, index + 10);
 			const results = await Promise.allSettled(
 				batch.map(({ userId }) => getTwitchConnection(userId))
 			);
+
 			if (
 				results.some(
 					(result) => result.status === 'rejected' || result.value.status === 'unavailable'

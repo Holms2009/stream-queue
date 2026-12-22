@@ -5,12 +5,12 @@ import { building } from '$app/env';
 import { resolve as resolvePath } from '$app/paths';
 
 import { getUserDataByUserId } from '@db/actions/user';
-import { startTwitchValidation } from '@server/services/twitch/worker';
 import {
 	deleteSessionTokenCookie,
 	setSessionTokenCookie,
 	validateSessionToken
 } from '@server/auth/session';
+import { startTwitchValidation } from '@server/services/twitch/worker';
 
 const GUEST_ROUTES = new Set(['/login', '/register']);
 const PUBLIC_ROUTES = new Set([
