@@ -72,6 +72,7 @@ describe('серверный hook сессии', () => {
 				id: 15,
 				email: 'user@example.com',
 				emailVerified: false,
+				isAdmin: false,
 				displayName: 'User',
 				avatar: null
 			}

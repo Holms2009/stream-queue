@@ -6,6 +6,7 @@ export const EMAIL_VERIFICATION = {
 		id: 1,
 		email: 'user@example.com',
 		emailVerified: false,
+		isAdmin: false,
 		passwordHash: 'test-password-hash',
 		lastEmailVerifyRequestAt: null,
 		createdAt: new Date('2025-01-01T00:00:00.000Z'),

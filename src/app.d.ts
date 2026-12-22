@@ -11,6 +11,7 @@ declare global {
 				id: number;
 				email: string;
 				emailVerified: boolean;
+				isAdmin: boolean;
 				displayName: string | null;
 				avatar: string | null;
 			} | null;

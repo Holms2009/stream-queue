@@ -46,6 +46,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 					id: userData.userId,
 					email: userData.email,
 					emailVerified: userData.emailVerified,
+					isAdmin: userData.isAdmin,
 					displayName: userData.displayName,
 					avatar: userData.avatar
 				};
