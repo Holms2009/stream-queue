@@ -10,5 +10,9 @@ export const variables = defineEnvVars({
 	DONATION_ALERTS_CLIENT_ID: { schema: z.string().optional() },
 	DONATION_ALERTS_CLIENT_SECRET: { schema: z.string().optional() },
 	DONATION_ALERTS_REDIRECT_URI: { schema: z.string().optional() },
-	DONATION_ALERTS_ENCRYPTION_KEY: { schema: z.string().optional() }
+	DONATION_ALERTS_ENCRYPTION_KEY: { schema: z.string().optional() },
+	TWITCH_CLIENT_ID: { schema: z.string().optional() },
+	TWITCH_CLIENT_SECRET: { schema: z.string().optional() },
+	TWITCH_REDIRECT_URI: { schema: z.string().optional() },
+	TWITCH_ENCRYPTION_KEY: { schema: z.string().optional() }
 });

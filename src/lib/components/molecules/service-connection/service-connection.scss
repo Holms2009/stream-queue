@@ -1,6 +1,6 @@
 @use '/src/lib/styles/index' as *;
 
-.donation-alerts-connection {
+.service-connection {
 	@include text-16;
 
 	display: flex;
@@ -22,12 +22,12 @@
 
 	&__acc-name {
 		font-weight: 700;
-		color: #f59c07;
+		color: var(--service-color);
 	}
 }
 
 :global {
-	.donation-alerts-connection {
+	.service-connection {
 		& &__button {
 			color: $COLOR_BLUE_1;
 		}
