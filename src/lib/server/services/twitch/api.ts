@@ -1,8 +1,13 @@
 import { TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, TWITCH_REDIRECT_URI } from '$app/env/private';
 
-import { twitchTokensSchema, twitchTokenValidationSchema } from './validation';
+import {
+	twitchChatMessageResponseSchema,
+	twitchTokensSchema,
+	twitchTokenValidationSchema
+} from './validation';
 
 const AUTH_URL = 'https://id.twitch.tv/oauth2';
+const API_URL = 'https://api.twitch.tv/helix';
 const SCOPE = 'user:write:chat';
 
 type TwitchTokens = { accessToken: string; refreshToken: string; expiresAt: Date };
@@ -10,11 +15,17 @@ type TwitchTokens = { accessToken: string; refreshToken: string; expiresAt: Date
 export class TwitchApiError extends Error {
 	constructor(
 		public status: number,
-		public operation: 'token' | 'validate',
+		public operation: 'token' | 'validate' | 'chat',
 		public detail?: string
 	) {
 		super('Ошибка запроса к Twitch');
 	}
+}
+
+function getErrorDetail(data: unknown) {
+	return data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
+		? data.message
+		: undefined;
 }
 
 function getConfig() {
@@ -58,11 +69,7 @@ async function getTokens(params: Record<string, string>): Promise<TwitchTokens> 
 	const data: unknown = await response.json();
 
 	if (!response.ok) {
-		const detail =
-			data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
-				? data.message
-				: undefined;
-		throw new TwitchApiError(response.status, 'token', detail);
+		throw new TwitchApiError(response.status, 'token', getErrorDetail(data));
 	}
 
 	const tokens = twitchTokensSchema.parse(data);
@@ -106,4 +113,31 @@ export async function validateTwitchToken(accessToken: string) {
 		name: data.login,
 		expiresAt: new Date(Date.now() + data.expires_in * 1000)
 	};
+}
+
+export async function sendTwitchChatMessage(
+	accessToken: string,
+	accountId: string,
+	message: string
+) {
+	const { clientId } = getConfig();
+	const response = await fetch(`${API_URL}/chat/messages`, {
+		method: 'POST',
+		headers: {
+			Authorization: `Bearer ${accessToken}`,
+			'Client-Id': clientId,
+			'Content-Type': 'application/json'
+		},
+		body: JSON.stringify({ broadcaster_id: accountId, sender_id: accountId, message }),
+		redirect: 'error',
+		signal: AbortSignal.timeout(10000)
+	});
+
+	if (!response.ok) {
+		const data: unknown = await response.json().catch(() => null);
+		throw new TwitchApiError(response.status, 'chat', getErrorDetail(data));
+	}
+
+	const { data } = twitchChatMessageResponseSchema.parse(await response.json());
+	return data[0];
 }
