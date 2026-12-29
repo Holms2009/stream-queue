@@ -16,9 +16,17 @@
 		getConnection: () => Promise<ServiceConnection>;
 		disconnect: () => Promise<void>;
 		createAuthorization: (onResult: (result: AuthorizationResult) => void) => ServiceAuthorization;
+		initialConnection?: ServiceConnection | null;
 	};
 
-	let { name, color, getConnection, disconnect, createAuthorization }: Props = $props();
+	let {
+		name,
+		color,
+		getConnection,
+		disconnect,
+		createAuthorization,
+		initialConnection = null
+	}: Props = $props();
 
 	let connection = $state<ServiceConnection | null>(null);
 	let pending = $state(false);
@@ -72,7 +80,8 @@
 
 	function initialize() {
 		authorization = createAuthorization(handleAuthorizationResult);
-		void loadConnection();
+		if (initialConnection) connection = initialConnection;
+		else void loadConnection();
 
 		return authorization.close;
 	}

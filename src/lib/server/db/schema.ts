@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
 	boolean,
 	index,
@@ -47,7 +48,11 @@ export const twitchAccountsTable = pgTable('twitch_accounts', {
 	accessToken: text().notNull(),
 	refreshToken: text().notNull(),
 	expiresAt: timestamp('expiresAt', { withTimezone: true }).notNull(),
-	accessRevoked: boolean().default(false).notNull()
+	accessRevoked: boolean().default(false).notNull(),
+	trackedRewardIds: text()
+		.array()
+		.default(sql`'{}'::text[]`)
+		.notNull()
 });
 
 export const donationAlertsAccountsTable = pgTable('donation_alerts_accounts', {
