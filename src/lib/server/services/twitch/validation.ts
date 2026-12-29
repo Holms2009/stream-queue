@@ -1,11 +1,35 @@
 import { z } from 'zod';
 
 import { chatMessageTextSchema } from '@utils/chat/validation';
+import { twitchRewardSchema } from '@utils/twitch/validation';
 
-export const twitchTokensSchema = z.object({
-	access_token: z.string().min(1),
-	refresh_token: z.string().min(1),
-	expires_in: z.number().positive()
+export const twitchRewardsResponseSchema = z.object({ data: z.array(twitchRewardSchema) });
+
+export const twitchErrorResponseSchema = z.object({ message: z.string() });
+
+export const twitchRedemptionSchema = z.looseObject({
+	id: z.string().min(1),
+	broadcaster_user_id: z.string().min(1),
+	user_id: z.string().min(1),
+	user_login: z.string(),
+	user_name: z.string(),
+	user_input: z.string(),
+	redeemed_at: z.iso.datetime(),
+	reward: z.looseObject({
+		id: z.string().min(1),
+		title: z.string(),
+		cost: z.number().int().nonnegative()
+	})
+});
+
+export const twitchRevocationSchema = z.object({
+	payload: z.object({
+		subscription: z.object({
+			type: z.literal('channel.channel_points_custom_reward_redemption.add'),
+			status: z.string(),
+			condition: z.object({ broadcaster_user_id: z.string().min(1) })
+		})
+	})
 });
 
 export const twitchTokenValidationSchema = z.object({

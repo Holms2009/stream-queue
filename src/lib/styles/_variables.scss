@@ -25,6 +25,8 @@ $COLOR_YELLOW_1: #f7b829;
 $COLOR_YELLOW_1_HOVER: oklch(from #{$COLOR_YELLOW_1} calc(l + 0.068) c h);
 $COLOR_YELLOW_1_ACTIVE: oklch(from #{$COLOR_YELLOW_1} calc(l - 0.087) c h);
 
+$COLOR_TWITCH_1: #9146ff;
+
 // Shadows
 $SHADOW_FLOATING:
 	0 0 0 1px rgba($COLOR_GRAY_2, 0.15),

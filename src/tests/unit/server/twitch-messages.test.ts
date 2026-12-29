@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getTwitchAccount, updateTwitchAccount } from '@db/actions/twitch';
 import type { TTwitchAccount } from '@db/types';
+import { createOAuth2Client } from '@server/services/oauth2';
 import { sendTwitchMessage } from '@server/services/twitch';
 import { decryptTwitchToken, encryptTwitchToken } from '@server/services/twitch/crypto';
 
@@ -19,13 +20,17 @@ vi.mock('@db/actions/twitch', () => ({
 	saveTwitchAccount: vi.fn(),
 	deleteTwitchAccount: vi.fn()
 }));
+vi.mock('@server/services/oauth2', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@server/services/oauth2')>()),
+	createOAuth2Client: vi.fn()
+}));
 
 function validationResponse(accountId: string) {
 	return Response.json({
 		client_id: 'client-id',
 		user_id: accountId,
 		login: `streamer-${accountId}`,
-		scopes: ['user:write:chat'],
+		scopes: ['user:write:chat', 'channel:read:redemptions'],
 		expires_in: 3600
 	});
 }
@@ -37,10 +42,16 @@ function sentResponse() {
 describe('отправка сообщений в Twitch', () => {
 	const accounts = new Map<number, TTwitchAccount>();
 	const fetchMock = vi.fn<typeof fetch>();
+	const refreshToken = vi.fn();
 
 	beforeEach(() => {
 		vi.resetAllMocks();
 		vi.stubGlobal('fetch', fetchMock);
+		vi.mocked(createOAuth2Client).mockReturnValue({
+			getAuthorizationUrl: vi.fn(),
+			exchangeCode: vi.fn(),
+			refreshToken
+		});
 		accounts.clear();
 		for (const [userId, accountId] of [
 			[1, '42'],
@@ -54,7 +65,8 @@ describe('отправка сообщений в Twitch', () => {
 				accessToken: encryptTwitchToken(`access-${accountId}`),
 				refreshToken: encryptTwitchToken(`refresh-${accountId}`),
 				expiresAt: new Date('2030-01-01'),
-				accessRevoked: false
+				accessRevoked: false,
+				trackedRewardIds: []
 			});
 		}
 		vi.mocked(getTwitchAccount).mockImplementation(async (userId) => accounts.get(userId) ?? null);
@@ -103,15 +115,13 @@ describe('отправка сообщений в Twitch', () => {
 	});
 
 	it('сохраняет обновлённые токены и использует новый access token для отправки', async () => {
+		refreshToken.mockResolvedValue({
+			accessToken: 'new-access',
+			refreshToken: 'new-refresh',
+			expiresAt: new Date('2030-01-01')
+		});
 		fetchMock
 			.mockResolvedValueOnce(new Response(null, { status: 401 }))
-			.mockResolvedValueOnce(
-				Response.json({
-					access_token: 'new-access',
-					refresh_token: 'new-refresh',
-					expires_in: 3600
-				})
-			)
 			.mockResolvedValueOnce(validationResponse('42'))
 			.mockImplementationOnce(async () => {
 				const account = accounts.get(1)!;
@@ -124,14 +134,10 @@ describe('отправка сообщений в Twitch', () => {
 			status: 'sent',
 			messageId: 'message-id'
 		});
-		const [refreshUrl, refreshOptions] = fetchMock.mock.calls[1];
-		expect(refreshUrl).toBe('https://id.twitch.tv/oauth2/token');
-		expect(new URLSearchParams(String(refreshOptions?.body)).get('refresh_token')).toBe(
-			'refresh-42'
-		);
-		const [, options] = fetchMock.mock.calls[3];
+		expect(refreshToken).toHaveBeenCalledExactlyOnceWith('refresh-42');
+		const [, options] = fetchMock.mock.calls[2];
 		expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer new-access');
-		expect(fetchMock).toHaveBeenCalledTimes(4);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
 	});
 
 	it.each([

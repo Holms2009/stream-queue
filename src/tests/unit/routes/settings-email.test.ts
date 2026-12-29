@@ -14,7 +14,21 @@ afterEach(() => {
 describe('загрузчик настроек', () => {
 	it('возвращает почту, статус и токены виджетов текущего пользователя', async () => {
 		const event = { locals: { user: { id: 1, email: 'user@example.com', emailVerified: true } } } as unknown as Parameters<typeof load>[0];
-		expect(await load(event)).toEqual({ email: 'user@example.com', emailVerified: true, widgetTokens: { 'request-counter': null } });
+		expect(await load(event)).toEqual({
+			email: 'user@example.com',
+			emailVerified: true,
+			twitchConnection: {
+				status: 'connected',
+				name: 'streamer',
+				rewards: [
+					{ id: '1', title: 'Заказать песню', cost: 1000 },
+					{ id: '2', title: 'Посмотреть клип', cost: 2500 },
+					{ id: '3', title: 'Выбрать игру', cost: 5000 }
+				],
+				trackedRewardIds: ['1']
+			},
+			widgetTokens: { 'request-counter': null }
+		});
 	});
 
 	it('отклоняет запрос без пользователя', async () => {

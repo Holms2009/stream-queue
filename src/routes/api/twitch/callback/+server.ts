@@ -1,3 +1,4 @@
+import { refreshSourceForUser } from '@server/services/sources';
 import { connectTwitch } from '@server/services/twitch';
 import { isValidOAuthState } from '@server/services/twitch/crypto';
 
@@ -36,6 +37,7 @@ export const GET: RequestHandler = async ({ locals, cookies, url }) => {
 
 	try {
 		await connectTwitch(locals.session.userId, code);
+		refreshSourceForUser(locals.session.userId, 'twitch');
 
 		return authorizationResponse('connected');
 	} catch {
