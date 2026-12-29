@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteTwitchAccount, getTwitchAccount, updateTwitchAccount } from '@db/actions/twitch';
 import { getUserByID } from '@db/actions/user';
 import type { TTwitchAccount } from '@db/types';
+import { OAuth2Error } from '@server/services/oauth2';
 import { disconnectTwitch, getTwitchConnection } from '@server/services/twitch';
 import {
 	refreshTwitchTokens,
@@ -42,6 +43,7 @@ describe('состояние подключения Twitch', () => {
 			accountId: '42',
 			accountName: 'streamer',
 			accessRevoked: false,
+			trackedRewardIds: [],
 			accessToken: encryptTwitchToken('old-access'),
 			refreshToken: encryptTwitchToken('old-refresh'),
 			expiresAt: new Date('2020-01-01')
@@ -73,7 +75,7 @@ describe('состояние подключения Twitch', () => {
 	it('помечает доступ отозванным, если refresh-токен недействителен', async () => {
 		vi.mocked(validateTwitchToken).mockRejectedValue(new TwitchApiError(401, 'validate'));
 		vi.mocked(refreshTwitchTokens).mockRejectedValue(
-			new TwitchApiError(400, 'token', 'Invalid refresh token')
+			new OAuth2Error(400, { message: 'Invalid refresh token' })
 		);
 		expect(await getTwitchConnection(1)).toEqual({ status: 'revoked', name: 'streamer' });
 		expect(updateTwitchAccount).toHaveBeenCalledWith(1, { accessRevoked: true });

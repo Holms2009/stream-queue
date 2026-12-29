@@ -7,9 +7,7 @@ import { GET } from '../../../routes/api/donation-alerts/callback/+server';
 
 vi.mock('$app/env/private', () => ({ DONATION_ALERTS_ENCRYPTION_KEY: 'a'.repeat(64) }));
 vi.mock('@server/services/donation-alerts', () => ({ connectDonationAlerts: vi.fn() }));
-vi.mock('@server/services/donation-alerts/presence', () => ({
-	refreshDonationAlertsForUser: vi.fn()
-}));
+vi.mock('@server/services/sources', () => ({ refreshSourceForUser: vi.fn() }));
 
 describe('защита подключения DonationAlerts', () => {
 	it('отклоняет state, подписанный для другой сессии', async () => {

@@ -1,11 +1,12 @@
 import { withApiRequest } from '@server/api';
-import { disconnectTwitch, getTwitchConnection } from '@server/services/twitch';
+import { refreshSourceForUser } from '@server/services/sources';
+import { disconnectTwitch, getTwitchAccountDetails } from '@server/services/twitch';
 
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = withApiRequest(async (_event, session) => {
 	try {
-		const connection = await getTwitchConnection(session.userId);
+		const connection = await getTwitchAccountDetails(session.userId);
 
 		if (connection.status === 'unavailable') {
 			return Response.json(
@@ -22,6 +23,7 @@ export const GET: RequestHandler = withApiRequest(async (_event, session) => {
 
 export const DELETE: RequestHandler = withApiRequest(async (_event, session) => {
 	await disconnectTwitch(session.userId);
+	refreshSourceForUser(session.userId, 'twitch');
 
 	return new Response(null, { status: 204 });
 });

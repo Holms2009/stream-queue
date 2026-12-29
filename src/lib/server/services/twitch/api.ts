@@ -1,21 +1,22 @@
 import { TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, TWITCH_REDIRECT_URI } from '$app/env/private';
 
+import { createOAuth2Client } from '@server/services/oauth2';
+
 import {
 	twitchChatMessageResponseSchema,
-	twitchTokensSchema,
+	twitchErrorResponseSchema,
+	twitchRewardsResponseSchema,
 	twitchTokenValidationSchema
 } from './validation';
 
 const AUTH_URL = 'https://id.twitch.tv/oauth2';
 const API_URL = 'https://api.twitch.tv/helix';
-const SCOPE = 'user:write:chat';
-
-type TwitchTokens = { accessToken: string; refreshToken: string; expiresAt: Date };
+const SCOPES = ['user:write:chat', 'channel:read:redemptions'];
 
 export class TwitchApiError extends Error {
 	constructor(
 		public status: number,
-		public operation: 'token' | 'validate' | 'chat',
+		public operation: 'validate' | 'chat' | 'rewards' | 'subscription',
 		public detail?: string
 	) {
 		super('Ошибка запроса к Twitch');
@@ -23,9 +24,7 @@ export class TwitchApiError extends Error {
 }
 
 function getErrorDetail(data: unknown) {
-	return data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
-		? data.message
-		: undefined;
+	return twitchErrorResponseSchema.safeParse(data).data?.message;
 }
 
 function getConfig() {
@@ -40,57 +39,59 @@ function getConfig() {
 	};
 }
 
-export function getTwitchAuthorizationUrl(state: string) {
-	const { clientId, redirectUri } = getConfig();
-	const url = new URL(`${AUTH_URL}/authorize`);
-
-	url.search = new URLSearchParams({
-		client_id: clientId,
-		redirect_uri: redirectUri,
-		response_type: 'code',
-		scope: SCOPE,
-		state
-	}).toString();
-
-	return url.href;
+function getOAuth2Client() {
+	return createOAuth2Client({
+		...getConfig(),
+		authorizationUrl: `${AUTH_URL}/authorize`,
+		tokenUrl: `${AUTH_URL}/token`,
+		authorizationMethod: 'body'
+	});
 }
 
-async function getTokens(params: Record<string, string>): Promise<TwitchTokens> {
-	const { clientId, clientSecret } = getConfig();
-
-	const response = await fetch(`${AUTH_URL}/token`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-		body: new URLSearchParams({ ...params, client_id: clientId, client_secret: clientSecret }),
-		redirect: 'error',
-		signal: AbortSignal.timeout(10000)
-	});
-
-	const data: unknown = await response.json();
-
-	if (!response.ok) {
-		throw new TwitchApiError(response.status, 'token', getErrorDetail(data));
-	}
-
-	const tokens = twitchTokensSchema.parse(data);
-
-	return {
-		accessToken: tokens.access_token,
-		refreshToken: tokens.refresh_token,
-		expiresAt: new Date(Date.now() + tokens.expires_in * 1000)
-	};
+export function getTwitchAuthorizationUrl(state: string) {
+	return getOAuth2Client().getAuthorizationUrl({ state, scopes: SCOPES });
 }
 
 export function exchangeTwitchCode(code: string) {
-	return getTokens({
-		grant_type: 'authorization_code',
-		redirect_uri: getConfig().redirectUri,
-		code
-	});
+	return getOAuth2Client().exchangeCode(code);
 }
 
 export function refreshTwitchTokens(refreshToken: string) {
-	return getTokens({ grant_type: 'refresh_token', refresh_token: refreshToken });
+	return getOAuth2Client().refreshToken(refreshToken);
+}
+
+export async function subscribeToTwitchRedemptions(
+	accessToken: string,
+	accountId: string,
+	sessionId: string,
+	signal: AbortSignal
+) {
+	const response = await fetch(`${API_URL}/eventsub/subscriptions`, {
+		method: 'POST',
+		headers: {
+			Authorization: `Bearer ${accessToken}`,
+			'Client-Id': getConfig().clientId,
+			'Content-Type': 'application/json'
+		},
+		body: JSON.stringify({
+			type: 'channel.channel_points_custom_reward_redemption.add',
+			version: '1',
+			condition: { broadcaster_user_id: accountId },
+			transport: { method: 'websocket', session_id: sessionId }
+		}),
+		redirect: 'error',
+		signal: AbortSignal.any([signal, AbortSignal.timeout(10000)])
+	});
+
+	if (!response.ok && response.status !== 409) {
+		throw new TwitchApiError(
+			response.status,
+			'subscription',
+			getErrorDetail(await response.json().catch(() => null))
+		);
+	}
+
+	await response.body?.cancel();
 }
 
 export async function validateTwitchToken(accessToken: string) {
@@ -104,8 +105,12 @@ export async function validateTwitchToken(accessToken: string) {
 
 	const data = twitchTokenValidationSchema.parse(await response.json());
 
-	if (data.client_id !== getConfig().clientId || !data.scopes.includes(SCOPE)) {
+	if (data.client_id !== getConfig().clientId) {
 		throw new TwitchApiError(401, 'validate', 'Неверное приложение или разрешение');
+	}
+
+	if (SCOPES.some((scope) => !data.scopes.includes(scope))) {
+		throw new TwitchApiError(403, 'validate', 'Не предоставлены необходимые разрешения');
 	}
 
 	return {
@@ -113,6 +118,27 @@ export async function validateTwitchToken(accessToken: string) {
 		name: data.login,
 		expiresAt: new Date(Date.now() + data.expires_in * 1000)
 	};
+}
+
+export async function getTwitchCustomRewards(accessToken: string, accountId: string) {
+	const { clientId } = getConfig();
+	const url = new URL(`${API_URL}/channel_points/custom_rewards`);
+
+	url.searchParams.set('broadcaster_id', accountId);
+
+	const response = await fetch(url, {
+		headers: { Authorization: `Bearer ${accessToken}`, 'Client-Id': clientId },
+		redirect: 'error',
+		signal: AbortSignal.timeout(10000)
+	});
+
+	if (!response.ok) {
+		const data: unknown = await response.json().catch(() => null);
+		throw new TwitchApiError(response.status, 'rewards', getErrorDetail(data));
+	}
+
+	const { data } = twitchRewardsResponseSchema.parse(await response.json());
+	return data;
 }
 
 export async function sendTwitchChatMessage(
@@ -135,9 +161,11 @@ export async function sendTwitchChatMessage(
 
 	if (!response.ok) {
 		const data: unknown = await response.json().catch(() => null);
+
 		throw new TwitchApiError(response.status, 'chat', getErrorDetail(data));
 	}
 
 	const { data } = twitchChatMessageResponseSchema.parse(await response.json());
+
 	return data[0];
 }

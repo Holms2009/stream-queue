@@ -1,0 +1,61 @@
+@use '/src/lib/styles/index' as *;
+@use 'sass:color';
+
+.twitch-rewards {
+	margin-top: 16px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	min-width: 0;
+
+	&__message {
+		@include text-14;
+
+		color: $COLOR_GRAY_3;
+	}
+
+	&__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+
+	&__tag {
+		@include text-14;
+
+		padding: 6px 12px;
+		max-width: 100%;
+
+		color: white;
+
+		background: color.scale($COLOR_TWITCH_1, $alpha: -55%);
+		border: 0;
+		border-radius: 16px;
+
+		transition: all 0.3s ease;
+		cursor: pointer;
+
+		&_active {
+			background: $COLOR_TWITCH_1;
+		}
+
+		&:disabled {
+			color: $COLOR_WHITE_3;
+
+			background-color: $COLOR_GRAY_3;
+
+			cursor: default;
+		}
+
+		&_active:disabled {
+			background-color: $COLOR_GRAY_1;
+		}
+
+		&:not(:disabled):hover {
+			opacity: 0.85;
+		}
+	}
+}
